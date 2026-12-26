@@ -141,15 +141,15 @@ npm run record
 
 ## 4. 常用命令
 
-| 命令 | 作用 |
-|------|------|
-| `npm run dev` | 开发模式 |
-| `npm run build` | 生产构建 |
-| `npm run preview` | PWA 预览 |
-| `npm run test` | Vitest 测试 |
-| `npm run lint` | ESLint 检查 |
-| `npm run export:wav` | 导出 WAV |
-| `npm run record` | 录音 |
+| 命令                 | 作用        |
+| -------------------- | ----------- |
+| `npm run dev`        | 开发模式    |
+| `npm run build`      | 生产构建    |
+| `npm run preview`    | PWA 预览    |
+| `npm run test`       | Vitest 测试 |
+| `npm run lint`       | ESLint 检查 |
+| `npm run export:wav` | 导出 WAV    |
+| `npm run record`     | 录音        |
 
 ---
 
@@ -197,4 +197,5 @@ jobs:
 - 版本历史: `CHANGELOG.md`
 
 ---
-*请根据实际情况调整配置与步骤*
+
+_请根据实际情况调整配置与步骤_

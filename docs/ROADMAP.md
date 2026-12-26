@@ -27,26 +27,26 @@
 
 ### 关键技术决策
 
-| 决策点 | 结论 | 原因 |
-|--------|------|------|
-| 渲染线程 | **AudioWorklet**（128 采样块） | ScriptProcessorNode 已废弃，主线程卡顿会爆音 |
-| 延迟目标 | `latencyHint: 'interactive'`（<10ms） | 演奏实时性要求 |
-| AudioContext 时机 | 用户首次手势后 `resume()` | 绕开浏览器自动播放策略 |
-| MIDI | `navigator.requestMIDIAccess()`（需 HTTPS/localhost） | 硬件键盘接入，同时做屏幕/电脑键盘 fallback |
-| 导出 | OfflineAudioContext 离线渲染 + Blob 下载 | 无损、快于实时 |
-| 复音管理 | Voice Pool（≥32 复音） | 避免每键 new node 造成 GC 抖动 |
+| 决策点            | 结论                                                  | 原因                                         |
+| ----------------- | ----------------------------------------------------- | -------------------------------------------- |
+| 渲染线程          | **AudioWorklet**（128 采样块）                        | ScriptProcessorNode 已废弃，主线程卡顿会爆音 |
+| 延迟目标          | `latencyHint: 'interactive'`（<10ms）                 | 演奏实时性要求                               |
+| AudioContext 时机 | 用户首次手势后 `resume()`                             | 绕开浏览器自动播放策略                       |
+| MIDI              | `navigator.requestMIDIAccess()`（需 HTTPS/localhost） | 硬件键盘接入，同时做屏幕/电脑键盘 fallback   |
+| 导出              | OfflineAudioContext 离线渲染 + Blob 下载              | 无损、快于实时                               |
+| 复音管理          | Voice Pool（≥32 复音）                                | 避免每键 new node 造成 GC 抖动               |
 
 ---
 
 ## 二、方案选型对比
 
-| 方案 | 技术栈 | 优点 | 缺点 | 适用 |
-|------|--------|------|------|------|
-| **A. Web Audio 纯手写** | 原生节点 + 自写 Worklet DSP | 零依赖、包极小、完全可控 | 算法全要自己写、开发慢 | 减法合成器、追求极简 |
-| **B. Tone.js** | Tone.js（TS 类型完善） | 出原型最快、复音/音序/效果链现成 | 深度定制受限、大复音性能一般 | MVP 验证（✅ 起步方案） |
-| **C. Faust → WASM** | Emscripten 编译专业 DSP | 音质上限最高、三端代码生成 | 工具链复杂、调试难、首包大 | 旗舰音色（FM/物理建模） |
-| **D. 采样器** | Soundfont/SFZ + AudioBufferSourceNode | 真实乐器音色、难度最低 | 音色可调性弱、资源体积大 | 电钢/鼓机类产品 |
-| **E. AI 神经合成** | TF.js / ONNX Runtime Web | 差异化卖点 | 工程量大、实时性难保证 | 后期高级音色库 |
+| 方案                    | 技术栈                                | 优点                             | 缺点                         | 适用                    |
+| ----------------------- | ------------------------------------- | -------------------------------- | ---------------------------- | ----------------------- |
+| **A. Web Audio 纯手写** | 原生节点 + 自写 Worklet DSP           | 零依赖、包极小、完全可控         | 算法全要自己写、开发慢       | 减法合成器、追求极简    |
+| **B. Tone.js**          | Tone.js（TS 类型完善）                | 出原型最快、复音/音序/效果链现成 | 深度定制受限、大复音性能一般 | MVP 验证（✅ 起步方案） |
+| **C. Faust → WASM**     | Emscripten 编译专业 DSP               | 音质上限最高、三端代码生成       | 工具链复杂、调试难、首包大   | 旗舰音色（FM/物理建模） |
+| **D. 采样器**           | Soundfont/SFZ + AudioBufferSourceNode | 真实乐器音色、难度最低           | 音色可调性弱、资源体积大     | 电钢/鼓机类产品         |
+| **E. AI 神经合成**      | TF.js / ONNX Runtime Web              | 差异化卖点                       | 工程量大、实时性难保证       | 后期高级音色库          |
 
 ### 推荐组合（本路线图采用）
 
@@ -79,13 +79,13 @@ public/
 
 ## 四、分阶段路线图
 
-### Phase 0 · 项目基建（第 1 周）
+### Phase 0 · 项目基建（第 1 周）【✅ 已完成】
 
-- [ ] Vite + TypeScript + React + Zustand 脚手架
-- [ ] ESLint / Prettier / Vitest 基础配置
-- [ ] AudioWorklet 在 Vite 下的加载链路跑通（HelloWorklet 示波）
-- [ ] CI（GitHub Actions：lint + test + build）
-- [ ] PWA 基础配置（vite-plugin-pwa）
+- [x] Vite + TypeScript + React + Zustand 脚手架
+- [x] ESLint / Prettier / Vitest 基础配置
+- [x] AudioWorklet 在 Vite 下的加载链路跑通（HelloWorklet 示波）
+- [x] CI（GitHub Actions：lint + test + build）
+- [x] PWA 基础配置（vite-plugin-pwa）
 
 **里程碑：** 浏览器打开即出正弦波，Worklet 波形绘制到 Canvas。
 
@@ -153,14 +153,14 @@ public/
 
 ## 五、风险与对策
 
-| 风险 | 影响 | 对策 |
-|------|------|------|
-| AudioWorklet 兼容（旧 Safari） | 中 | feature detect + ScriptProcessor 降级路径 |
-| 浏览器自动播放策略阻塞 | 高 | 首屏手势遮罩，resume 前静默 |
-| SharedArrayBuffer 需 COOP/COEP | 中 | 不依赖 SAB 也能跑（MessagePort 备选）；静态资源同源部署 |
-| 大复音 CPU 超限 | 高 | 采样率/块大小自适应降级，Voice Pool 上限可配 |
-| 采样包体积 | 低 | 首屏外懒加载 + IndexedDB 缓存 + CDN |
-| WASM 调试困难 | 中 | 先在 Node 侧单测 DSP 逻辑，Web 只做桥接 |
+| 风险                           | 影响 | 对策                                                    |
+| ------------------------------ | ---- | ------------------------------------------------------- |
+| AudioWorklet 兼容（旧 Safari） | 中   | feature detect + ScriptProcessor 降级路径               |
+| 浏览器自动播放策略阻塞         | 高   | 首屏手势遮罩，resume 前静默                             |
+| SharedArrayBuffer 需 COOP/COEP | 中   | 不依赖 SAB 也能跑（MessagePort 备选）；静态资源同源部署 |
+| 大复音 CPU 超限                | 高   | 采样率/块大小自适应降级，Voice Pool 上限可配            |
+| 采样包体积                     | 低   | 首屏外懒加载 + IndexedDB 缓存 + CDN                     |
+| WASM 调试困难                  | 中   | 先在 Node 侧单测 DSP 逻辑，Web 只做桥接                 |
 
 ---
 

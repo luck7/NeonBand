@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v1.0.0] - 2026-12-26
 
 ### Added
+
 - Initial project scaffold with Vite + TypeScript + React
 - Basic AudioWorklet DSP pipeline (Oscillator → Filter → Envelope)
 - Web MIDI API integration with fallback to screen keyboard
@@ -21,12 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI/CD pipeline with GitHub Actions
 
 ### Changed
+
 - Migrated from pure Web Audio to AudioWorklet-based DSP
 - Updated Vite configuration for WASM module loading
 - Improved responsive UI for mobile and desktop
 - Enhanced error handling and user feedback
 
 ### Fixed
+
 - Fixed AudioContext resume on user gesture requirement
 - Fixed voice stealing logic for complex polyphony
 - Fixed MIDI access permission flow
@@ -34,9 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v0.9.0] - 2026-12-26
 
 ### Added
+
 - Initial design documentation (ROADMAP.md)
 - Direction and architecture decision records
 - Initial feature roadmap planning
 
 ---
-*自 v1.0.0 起遵循语义化版本*
+
+_自 v1.0.0 起遵循语义化版本_
