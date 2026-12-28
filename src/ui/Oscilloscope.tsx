@@ -1,118 +1,102 @@
 import { useEffect, useRef } from 'react'
 
 interface OscilloscopeProps {
-  analyser: AnalyserNode | null
+  getWaveform: () => Float32Array | null
   active: boolean
 }
 
-export function Oscilloscope({ analyser, active }: OscilloscopeProps) {
+export function Oscilloscope({ getWaveform, active }: OscilloscopeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    const context = canvas.getContext('2d')
+    if (!context) return
 
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const dpr = window.devicePixelRatio || 1
-    const width = canvas.clientWidth
-    const height = canvas.clientHeight
-    const targetW = Math.floor(width * dpr)
-    const targetH = Math.floor(height * dpr)
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW
-      canvas.height = targetH
+    let width = 0
+    let height = 0
+    let frame = 0
+    const resize = () => {
+      const nextWidth = canvas.clientWidth || 600
+      const nextHeight = canvas.clientHeight || 190
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      if (
+        width === nextWidth &&
+        height === nextHeight &&
+        canvas.width === Math.floor(nextWidth * dpr) &&
+        canvas.height === Math.floor(nextHeight * dpr)
+      ) {
+        return
+      }
+      width = nextWidth
+      height = nextHeight
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      context.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    const bufferLength = analyser?.fftSize ?? 2048
-    const dataArray = new Uint8Array(bufferLength)
 
     const draw = () => {
-      ctx.fillStyle = '#12121a'
-      ctx.fillRect(0, 0, width, height)
+      resize()
+      context.clearRect(0, 0, width, height)
+      context.fillStyle = '#11121b'
+      context.fillRect(0, 0, width, height)
 
-      // Grid
-      ctx.strokeStyle = '#232333'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      for (let i = 1; i < 4; i++) {
+      context.strokeStyle = '#252738'
+      context.lineWidth = 1
+      context.beginPath()
+      for (let i = 1; i < 4; i += 1) {
         const y = (height / 4) * i
-        ctx.moveTo(0, y)
-        ctx.lineTo(width, y)
+        context.moveTo(0, y)
+        context.lineTo(width, y)
       }
-      for (let i = 1; i < 8; i++) {
+      for (let i = 1; i < 8; i += 1) {
         const x = (width / 8) * i
-        ctx.moveTo(x, 0)
-        ctx.lineTo(x, height)
+        context.moveTo(x, 0)
+        context.lineTo(x, height)
       }
-      ctx.stroke()
+      context.stroke()
 
-      // Center line
-      ctx.strokeStyle = '#33334a'
-      ctx.beginPath()
-      ctx.moveTo(0, height / 2)
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
+      context.strokeStyle = '#34374b'
+      context.beginPath()
+      context.moveTo(0, height / 2)
+      context.lineTo(width, height / 2)
+      context.stroke()
 
-      if (analyser && active) {
-        analyser.getByteTimeDomainData(dataArray)
-        ctx.lineWidth = 2
-        ctx.strokeStyle = '#6cf2c2'
-        ctx.beginPath()
-        const sliceWidth = width / bufferLength
-        let x = 0
-        for (let i = 0; i < bufferLength; i++) {
-          const v = dataArray[i] / 128.0
-          const y = (v * height) / 2
-          if (i === 0) ctx.moveTo(x, y)
-          else ctx.lineTo(x, y)
-          x += sliceWidth
+      const waveform = active ? getWaveform() : null
+      if (waveform && waveform.length > 0) {
+        context.strokeStyle = '#6cf2c2'
+        context.lineWidth = 2
+        context.beginPath()
+        for (let i = 0; i < waveform.length; i += 1) {
+          const x = (i / Math.max(1, waveform.length - 1)) * width
+          const y = height / 2 - waveform[i] * height * 0.44
+          if (i === 0) context.moveTo(x, y)
+          else context.lineTo(x, y)
         }
-        ctx.stroke()
-
-        // Glow pass
-        ctx.save()
-        ctx.globalAlpha = 0.25
-        ctx.lineWidth = 6
-        ctx.strokeStyle = '#6cf2c2'
-        ctx.stroke()
-        ctx.restore()
+        context.stroke()
       } else {
-        // Idle flat line
-        ctx.lineWidth = 2
-        ctx.strokeStyle = '#3a3a52'
-        ctx.beginPath()
-        ctx.moveTo(0, height / 2)
-        ctx.lineTo(width, height / 2)
-        ctx.stroke()
-
-        ctx.fillStyle = '#6f6f86'
-        ctx.font = '13px "Inter", system-ui, sans-serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText('启动音频引擎后显示实时波形', width / 2, height / 2)
+        context.fillStyle = '#777b91'
+        context.font = '13px system-ui, sans-serif'
+        context.textAlign = 'center'
+        context.textBaseline = 'middle'
+        context.fillText(
+          active ? '正在读取音频信号…' : '点击开始后显示实时波形',
+          width / 2,
+          height / 2,
+        )
       }
-
-      rafRef.current = requestAnimationFrame(draw)
+      frame = requestAnimationFrame(draw)
     }
 
     draw()
-
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    observer?.observe(canvas)
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current)
-      }
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
     }
-  }, [analyser, active])
+  }, [active, getWaveform])
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="oscilloscope"
-      style={{ width: '100%', height: '220px', display: 'block', borderRadius: '8px' }}
-    />
-  )
+  return <canvas ref={canvasRef} className="oscilloscope" role="img" aria-label="实时示波器" />
 }

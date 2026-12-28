@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Phase 1 可弹奏 MVP：Tone.js 32Voice PolySynth、滤波/延迟/混响效果链
+- 屏幕琴键、电脑键盘和 Web MIDI 多输入，含权限失败 fallback
+- 主音量、八度切换、复音仪表、启动遮罩与实时示波器/频谱
+
 ## [v1.0.0] - 2026-12-26
 
 ### Added

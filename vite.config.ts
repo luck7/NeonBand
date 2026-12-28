@@ -29,6 +29,11 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    host: '0.0.0.0',
+    // Allow the generated hostnames used by the development preview.
+    allowedHosts: true,
+  },
   build: {
     target: 'esnext',
   },

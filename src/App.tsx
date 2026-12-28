@@ -1,187 +1,283 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import './App.css'
-import { audioEngine } from './audio/audioEngine'
+import { synthEngine } from './audio/synthEngine'
+import { MAX_OCTAVE, MAX_POLYPHONY, MIN_OCTAVE, midiNoteToName } from './engine/keyboard'
+import type { MidiStatus } from './midi/useMidiInput'
+import { Keyboard } from './ui/Keyboard'
 import { Oscilloscope } from './ui/Oscilloscope'
+import { Spectrum } from './ui/Spectrum'
+import { useSynthesizer } from './state/useSynthesizer'
 
-type EngineStatus = 'idle' | 'starting' | 'running' | 'error'
+const MIDI_LABELS: Record<MidiStatus, string> = {
+  idle: 'MIDI 待连接',
+  requesting: '正在请求 MIDI 权限…',
+  connected: 'MIDI 已连接',
+  'no-device': '未检测到 MIDI 设备',
+  unsupported: '浏览器不支持 Web MIDI',
+  denied: 'MIDI 权限未授予',
+  error: 'MIDI 连接失败',
+}
+
+interface StartOverlayProps {
+  status: 'idle' | 'starting' | 'error'
+  error: string | null
+  onStart: () => void
+}
+
+function StartOverlay({ status, error, onStart }: StartOverlayProps) {
+  return (
+    <div className="start-overlay">
+      <section className="start-card" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <span className="start-mark" aria-hidden="true">
+          ◈
+        </span>
+        <p className="eyebrow">Phase 1 / 可弹奏 MVP</p>
+        <h2 id="start-title">准备好开始演奏了吗？</h2>
+        <p>点击开始将在你的手势下启动音频。随后可以使用鼠标、触控、电脑键盘或 MIDI 键盘演奏。</p>
+        <button
+          className="primary start-button"
+          onClick={onStart}
+          disabled={status === 'starting'}
+          autoFocus
+        >
+          {status === 'starting'
+            ? '正在启动音频…'
+            : status === 'error'
+              ? '重试启动'
+              : '点击开始演奏'}
+        </button>
+        {error && (
+          <p className="error" role="alert">
+            启动失败：{error}
+          </p>
+        )}
+        <p className="hint">
+          建议使用支持 Web Audio 的现代浏览器。MIDI 需要 HTTPS 或 localhost 环境。
+        </p>
+      </section>
+    </div>
+  )
+}
 
 function App() {
-  const [status, setStatus] = useState<EngineStatus>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [frequency, setFrequency] = useState(440)
-  const [gain, setGain] = useState(0.2)
-  const analyserRef = useRef<AnalyserNode | null>(null)
+  const {
+    status,
+    error,
+    activeNotes,
+    octave,
+    volume,
+    midiStatus,
+    midiDeviceCount,
+    start,
+    playNote,
+    stopNote,
+    changeOctave,
+    changeVolume,
+    retryMidi,
+  } = useSynthesizer()
 
-  const handleStart = useCallback(async () => {
-    setStatus('starting')
-    setError(null)
-    try {
-      await audioEngine.init()
-      analyserRef.current = audioEngine.getAnalyser()
-      setStatus('running')
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      setError(message)
-      setStatus('error')
-    }
-  }, [])
+  const getWaveform = useCallback(() => synthEngine.getWaveform(), [])
+  const getSpectrum = useCallback(() => synthEngine.getSpectrum(), [])
+  const keyboardNoteOn = useCallback(
+    (note: number, source: string) => {
+      playNote(source, note)
+    },
+    [playNote],
+  )
+  const keyboardNoteOff = useCallback(
+    (note: number, source: string) => {
+      stopNote(source, note)
+    },
+    [stopNote],
+  )
 
-  const toggleNote = useCallback(async () => {
-    if (status !== 'running') return
-    if (isPlaying) {
-      audioEngine.noteOff()
-      setIsPlaying(false)
-    } else {
-      audioEngine.noteOn(frequency, gain)
-      setIsPlaying(true)
-    }
-  }, [status, isPlaying, frequency, gain])
-
-  useEffect(() => {
-    if (isPlaying) {
-      audioEngine.setFrequency(frequency)
-      audioEngine.setGain(gain)
-    }
-  }, [frequency, gain, isPlaying])
-
-  // Stop note when leaving page
-  useEffect(() => {
-    return () => {
-      audioEngine.noteOff()
-    }
-  }, [])
+  const isRunning = status === 'running'
+  const midiDetail =
+    midiStatus === 'connected'
+      ? `${midiDeviceCount} 个输入设备`
+      : midiStatus === 'no-device' ||
+          midiStatus === 'denied' ||
+          midiStatus === 'error' ||
+          midiStatus === 'unsupported'
+        ? '可使用电脑键盘或屏幕琴键'
+        : ''
 
   return (
     <div className="app">
-      <header className="header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ◈
-          </span>
-          <div>
-            <h1>NeonBand</h1>
-            <p className="tagline">Web Synthesizer · Phase 0 Scaffold</p>
+      <div className="app-content" inert={!isRunning} aria-hidden={!isRunning}>
+        <header className="header">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              ◈
+            </span>
+            <div>
+              <h1>NeonBand</h1>
+              <p className="tagline">Web Synthesizer · Phase 1 Playable MVP</p>
+            </div>
           </div>
-        </div>
-        <div className="status-pill" data-status={status}>
-          <span className="status-dot" />
-          {status === 'idle' && '未启动'}
-          {status === 'starting' && '启动中...'}
-          {status === 'running' && '音频引擎运行中'}
-          {status === 'error' && '启动失败'}
-        </div>
-      </header>
-
-      <main className="main">
-        <section className="panel hero">
-          <p className="eyebrow">Phase 0 / 基础建设</p>
-          <h2>AudioWorklet 已接通</h2>
-          <p className="muted">
-            这是 NeonBand 的最小可运行骨架：Vite + TypeScript + React + Zustand。
-            点击下方按钮在用户手势下创建 AudioContext，并加载 HelloWorklet 进行实时正弦波合成。
-          </p>
-
-          <div className="actions">
-            {status !== 'running' ? (
-              <button className="primary" onClick={handleStart} disabled={status === 'starting'}>
-                {status === 'starting' ? '正在启动...' : '启动音频引擎'}
-              </button>
-            ) : (
-              <button className="primary" onClick={toggleNote}>
-                {isPlaying ? '停止发声' : '播放测试音 (440Hz)'}
-              </button>
-            )}
+          <div className="status-pill" data-status={status}>
+            <span className="status-dot" />
+            {status === 'idle' && '未启动'}
+            {status === 'starting' && '启动中...'}
+            {status === 'running' && '音频引擎运行中'}
+            {status === 'error' && '启动失败'}
           </div>
+        </header>
 
-          {error && (
-            <p className="error" role="alert">
-              错误：{error}
-            </p>
-          )}
-
-          <p className="hint">
-            提示：浏览器要求在用户手势后才能启动音频。若无声音，请确认系统音量并检查是否处于静音。
-          </p>
-        </section>
-
-        <section className="panel visualizer">
-          <div className="panel-header">
-            <h3>示波器</h3>
-            <span className="muted small">来自 AnalyserNode 的实时波形</span>
-          </div>
-          <Oscilloscope analyser={analyserRef.current} active={status === 'running'} />
-        </section>
-
-        <section className="panel controls">
-          <div className="panel-header">
-            <h3>测试控制</h3>
-            <span className="muted small">HelloWorklet 参数</span>
-          </div>
-          <div className="control-grid">
-            <label className="control">
-              <div className="control-label">
-                <span>频率</span>
-                <span className="control-value">{frequency} Hz</span>
+        <main className="main">
+          <section className="panel instrument-panel">
+            <div className="panel-header">
+              <div>
+                <p className="eyebrow">Phase 1 / 可弹奏 MVP</p>
+                <h2>NeonBand Synth</h2>
               </div>
-              <input
-                type="range"
-                min={110}
-                max={1760}
-                step={1}
-                value={frequency}
-                onChange={(e) => setFrequency(Number(e.target.value))}
-              />
-            </label>
-            <label className="control">
-              <div className="control-label">
-                <span>增益</span>
-                <span className="control-value">{gain.toFixed(2)}</span>
+              <span className="engine-badge">Tone.js · 32 Voice PolySynth</span>
+            </div>
+
+            <div className="synth-controls">
+              <label className="control volume-control">
+                <div className="control-label">
+                  <span>主音量</span>
+                  <span className="control-value">{Math.round(volume * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={volume}
+                  onChange={(event) => changeVolume(Number(event.target.value))}
+                  aria-label="主音量"
+                />
+              </label>
+              <div className="octave-control">
+                <span className="control-label">八度</span>
+                <div className="octave-buttons">
+                  <button
+                    type="button"
+                    onClick={() => changeOctave(octave - 1)}
+                    disabled={!isRunning || octave <= MIN_OCTAVE}
+                    aria-label="降低八度"
+                  >
+                    −
+                  </button>
+                  <output aria-label="当前八度">C{octave}</output>
+                  <button
+                    type="button"
+                    onClick={() => changeOctave(octave + 1)}
+                    disabled={!isRunning || octave >= MAX_OCTAVE}
+                    aria-label="升高八度"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={0.6}
-                step={0.01}
-                value={gain}
-                onChange={(e) => setGain(Number(e.target.value))}
-              />
-            </label>
-          </div>
-          <div className="note-row">
-            <span className="muted small">快速音符：</span>
-            {[220, 261.63, 329.63, 440, 523.25].map((f) => (
-              <button
-                key={f}
-                className="note-btn"
-                disabled={status !== 'running'}
-                onMouseDown={() => {
-                  setFrequency(f)
-                  audioEngine.noteOn(f, gain)
-                  setIsPlaying(true)
-                }}
-                onMouseUp={() => {
-                  audioEngine.noteOff()
-                  setIsPlaying(false)
-                }}
-                onMouseLeave={() => {
-                  if (isPlaying) {
-                    audioEngine.noteOff()
-                    setIsPlaying(false)
-                  }
-                }}
+              <div
+                className="voice-meter"
+                role="meter"
+                aria-label="当前复音数"
+                aria-valuemin={0}
+                aria-valuemax={MAX_POLYPHONY}
+                aria-valuenow={activeNotes.length}
               >
-                {Math.round(f)}
-              </button>
-            ))}
-          </div>
-        </section>
-      </main>
+                <div className="control-label">
+                  <span>复音</span>
+                  <span className="control-value">
+                    {activeNotes.length}
+                    <small> / {MAX_POLYPHONY}</small>
+                  </span>
+                </div>
+                <div className="voice-bars" aria-hidden="true">
+                  {Array.from({ length: MAX_POLYPHONY }, (_, index) => (
+                    <i key={index} className={index < activeNotes.length ? 'is-active' : ''} />
+                  ))}
+                </div>
+              </div>
+            </div>
 
-      <footer className="footer">
-        <span>NeonBand v0.1.0</span>
-        <span className="muted">Phase 0：项目初始化 · Vite + TS + AudioWorklet 通路</span>
-      </footer>
+            <Keyboard
+              octave={octave}
+              activeNotes={activeNotes}
+              disabled={!isRunning}
+              onNoteOn={keyboardNoteOn}
+              onNoteOff={keyboardNoteOff}
+            />
+            <div className="keyboard-help">
+              <span>
+                <kbd>A</kbd>–<kbd>L</kbd> 白键 · <kbd>W</kbd>
+                <kbd>E</kbd>
+                <kbd>T</kbd>
+                <kbd>Y</kbd>
+                <kbd>U</kbd> 黑键
+              </span>
+              <span>鼠标 / 触控 / 电脑键盘 / MIDI</span>
+            </div>
+          </section>
+
+          <section className="panel visualizer">
+            <div className="panel-header">
+              <h3>示波器</h3>
+              <span className="muted small">实时波形</span>
+            </div>
+            <Oscilloscope getWaveform={getWaveform} active={isRunning} />
+          </section>
+
+          <section className="panel visualizer">
+            <div className="panel-header">
+              <h3>频谱</h3>
+              <span className="muted small">实时 FFT</span>
+            </div>
+            <Spectrum getSpectrum={getSpectrum} active={isRunning} />
+          </section>
+
+          <section className="panel performance-panel">
+            <div className="performance-info">
+              <div>
+                <p className="eyebrow">Input & voices</p>
+                <h3>演奏状态</h3>
+              </div>
+              <div className="active-note-list" aria-live="polite">
+                {activeNotes.length > 0 ? (
+                  activeNotes.map((note) => <span key={note}>{midiNoteToName(note)}</span>)
+                ) : (
+                  <span className="muted small">按下琴键开始演奏</span>
+                )}
+              </div>
+            </div>
+            <div className="midi-status" data-status={midiStatus} role="status">
+              <span className="midi-dot" />
+              <div>
+                <strong>{MIDI_LABELS[midiStatus]}</strong>
+                {midiDetail && <small>{midiDetail}</small>}
+              </div>
+              {(midiStatus === 'denied' ||
+                midiStatus === 'error' ||
+                midiStatus === 'no-device') && (
+                <button type="button" className="text-button" onClick={retryMidi}>
+                  重试
+                </button>
+              )}
+            </div>
+            {(midiStatus === 'no-device' ||
+              midiStatus === 'denied' ||
+              midiStatus === 'error' ||
+              midiStatus === 'unsupported') && (
+              <p className="hint midi-hint">
+                {midiStatus === 'denied'
+                  ? 'MIDI 权限未授予，不影响其他输入方式；可在浏览器设置中允许后重试。'
+                  : '可以直接使用电脑键盘或屏幕琴键继续演奏。'}
+              </p>
+            )}
+          </section>
+        </main>
+
+        <footer className="footer">
+          <span>NeonBand v0.1.0</span>
+          <span className="muted">Phase 1：Tone.js 复音合成 · 多输入演奏 · 实时可视化</span>
+        </footer>
+      </div>
+
+      {!isRunning && <StartOverlay status={status} error={error} onStart={() => void start()} />}
     </div>
   )
 }

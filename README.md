@@ -15,21 +15,21 @@
 
 - **前端框架**: React + TypeScript
 - **构建工具**: Vite
-- **状态管理**: Zustand
-- **音频引擎**: Web Audio API + AudioWorklet
+- **状态管理**: React Hooks + 输入来源 NoteManager（Zustand 为后续扩展）
+- **音频引擎**: Web Audio API + AudioWorklet（Phase 0）+ Tone.js（Phase 1）
 - **MIDI 支持**: Web MIDI API
 - **打包优化**: Code splitting, lazy loading, WASM support
-- **其他**: PWA, Canvas/WebGL 可视化, IndexedDB 缓存
+- **其他**: PWA, Canvas 实时可视化, IndexedDB 缓存（后续阶段）
 
 ## 📂 项目结构
 
 ```
 src/
-  audio/          # AudioWorklet 处理器
-  engine/         # 合成器参数模型、preset 定义
+  audio/          # Tone.js 合成引擎 + Phase 0 AudioWorklet
+  engine/         # 键盘映射、音符来源管理、preset 定义
   midi/           # Web MIDI 接入
-  ui/             # 琴键、旋钮、示波器
-  state/          # Zustand store
+  ui/             # 琴键、示波器、频谱
+  state/          # 演奏状态与输入生命周期
   export/         # 导出功能 (WAV, 录音)
 public/
   worklets/       # 编译后的 AudioWorklet 产物
@@ -52,12 +52,15 @@ npm run build
 npm run preview
 ```
 
-## 🎮 使用指南
+## 🎮 使用指南（Phase 1）
 
 1. 打开浏览器，访问本地开发服务器
-2. 点击“开始”按钮激活 AudioContext（绕过自动播放限制）
-3. 使用鼠标/键盘/或连接 MIDI 键盘进行演奏
-4. 调整参数、保存预设、导出音频
+2. 点击“点击开始演奏”遮罩按钮，在用户手势下启动 Tone.js 音频引擎
+3. 使用鼠标/触控、电脑键盘或连接的 MIDI 键盘演奏
+4. 电脑键盘：`A S D F G H J K L` 为白键，`W E T Y U` 为黑键
+5. 调整主音量和八度，观察复音数、示波器与实时频谱
+
+MIDI 需要 HTTPS 或 localhost 环境；未连接设备或拒绝权限时，其他输入方式仍可正常使用。
 
 ## 📜 许可证
 
