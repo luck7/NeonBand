@@ -89,14 +89,14 @@ public/
 
 **里程碑：** 浏览器打开即出正弦波，Worklet 波形绘制到 Canvas。
 
-### Phase 1 · 可弹奏 MVP（第 2–3 周）
+### Phase 1 · 可弹奏 MVP（第 2–3 周）【✅ 已完成】
 
-- [ ] Tone.js 接入：PolySynth（减法合成）+ 简单效果链
-- [ ] 屏幕钢琴键盘 + 电脑键盘映射（A~L 白键，W/E/T/Y/U 黑键）
-- [ ] Web MIDI 接入（含权限失败 fallback 提示）
-- [ ] 基础 UI：主音量、八度切换、复音指示
-- [ ] 用户手势后 AudioContext resume 的启动流程（"点击开始"遮罩）
-- [ ] 示波器 + 实时频谱（Canvas，requestAnimationFrame）
+- [x] Tone.js 接入：PolySynth（减法合成）+ 简单效果链
+- [x] 屏幕钢琴键盘 + 电脑键盘映射（A~L 白键，W/E/T/Y/U 黑键）
+- [x] Web MIDI 接入（含权限失败 fallback 提示）
+- [x] 基础 UI：主音量、八度切换、复音指示
+- [x] 用户手势后 AudioContext resume 的启动流程（"点击开始"遮罩）
+- [x] 示波器 + 实时频谱（Canvas，requestAnimationFrame）
 
 **里程碑：** 插 MIDI 键盘或用鼠标即可完整弹奏，无爆音。
 
