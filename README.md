@@ -17,19 +17,20 @@
 - **构建工具**: Vite
 - **状态管理**: React Hooks + 输入来源 NoteManager（Zustand 为后续扩展）
 - **音频引擎**: Web Audio API + 自写 AudioWorklet DSP（Phase 2）
-- **MIDI 支持**: Web MIDI API
+- **Phase 3**: 旋钮/滑块、预设持久化、LFO/调制矩阵、MIDI CC、16 步音序器
+- **MIDI 支持**: Web MIDI API（音符与 CC）
 - **打包优化**: Code splitting, lazy loading, WASM support
-- **其他**: PWA, Canvas 实时可视化, IndexedDB 缓存（后续阶段）
+- **其他**: PWA, Canvas 实时可视化, localStorage + IndexedDB 预设存储
 
 ## 📂 项目结构
 
 ```
 src/
   audio/          # 自写 AudioWorklet DSP 与主线程引擎桥
-  engine/         # 键盘映射、纯 TS DSP、参数模型、Voice Pool
-  midi/           # Web MIDI 接入
-  ui/             # 琴键、示波器、频谱
-  state/          # 演奏状态与输入生命周期
+  engine/         # DSP、参数模型、预设、LFO/调制矩阵、16 步 Transport
+  midi/           # Web MIDI 音符与 CC 绑定
+  ui/             # 琴键、示波器、频谱、Phase 3 编辑控件
+  state/          # 演奏状态、输入生命周期与音序器调度
   export/         # 导出功能 (WAV, 录音)
 public/
   worklets/       # 编译后的 AudioWorklet 产物
@@ -62,6 +63,14 @@ npm run preview
 6. 在 DSP 参数中切换减法合成/FM、波形、滤波、ADSR 和效果链
 
 Phase 2 的合成、FM 算法矩阵、效果处理和 Voice Pool 都是纯 TypeScript 模块，并由独立的 AudioWorklet 运行。MIDI 需要 HTTPS 或 localhost 环境；未连接设备或拒绝权限时，其他输入方式仍可正常使用。
+
+## 🎛️ 使用指南（Phase 3）
+
+1. 在 **DSP 参数**中拖动滑杆或旋钮；双击控件可恢复默认值，方向键也可微调。
+2. 在 **预设与 JSON**中选择内置音色，或保存当前参数、调制路由和 pattern。浏览器同时尝试 localStorage 和 IndexedDB，也可以导出/导入版本化 JSON。
+3. 在 **LFO 与调制矩阵**中设置两个 LFO，并添加 `Source → Target → Depth` 路由。深度范围为 `-1…1`，基础参数不会被 LFO 改写。
+4. 在 **CC 控制绑定**中为 MIDI CC 0–127 指定目标参数；CC 会映射到参数的完整量程。
+5. 在 **16 步音序器**中点击步进开关音符，设置音高、BPM 和 Velocity，然后播放/停止。Transport 使用 AudioContext 的 lookahead 调度，不引入 Tone.js。
 
 ### Phase 2 验证
 

@@ -1,5 +1,10 @@
 import { isValidMidiNote } from '../engine/keyboard'
 import {
+  defaultModulationMatrix,
+  sanitizeModulationMatrix,
+  type ModulationMatrix,
+} from '../engine/modulation'
+import {
   defaultSynthParameters,
   sanitizeParameters,
   type SynthParameters,
@@ -23,6 +28,7 @@ export class SynthEngine {
   private spectrumData: Float32Array | null = null
   private initPromise: Promise<void> | null = null
   private parameters: SynthParameters = { ...defaultSynthParameters }
+  private modulationMatrix: ModulationMatrix = sanitizeModulationMatrix(defaultModulationMatrix)
   private volume = DEFAULT_VOLUME
 
   async init(): Promise<void> {
@@ -64,6 +70,10 @@ export class SynthEngine {
       workletNode.port.postMessage({
         type: 'parameters',
         parameters: this.parameters,
+      } satisfies SynthWorkletMessage)
+      workletNode.port.postMessage({
+        type: 'modulation',
+        matrix: this.modulationMatrix,
       } satisfies SynthWorkletMessage)
 
       this.context = context
@@ -107,6 +117,18 @@ export class SynthEngine {
     return { ...this.parameters }
   }
 
+  setModulationMatrix(matrix: ModulationMatrix): void {
+    this.modulationMatrix = sanitizeModulationMatrix(matrix)
+    this.workletNode?.port.postMessage({
+      type: 'modulation',
+      matrix: this.modulationMatrix,
+    } satisfies SynthWorkletMessage)
+  }
+
+  getModulationMatrix(): ModulationMatrix {
+    return sanitizeModulationMatrix(this.modulationMatrix)
+  }
+
   setVolume(value: number): void {
     this.volume = clamp(value, 0, 1)
     if (this.masterGain) this.masterGain.gain.value = this.volume
@@ -126,6 +148,11 @@ export class SynthEngine {
 
   getState(): 'running' | 'uninitialized' {
     return this.workletNode ? 'running' : 'uninitialized'
+  }
+
+  /** Audio-context time used by the lookahead sequencer, never Date.now(). */
+  getCurrentTime(): number {
+    return this.context?.currentTime ?? 0
   }
 
   dispose(): void {

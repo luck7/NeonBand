@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 32 声部 Voice Pool、老声部 stealing、六 Operator 八算法 FM 合成
 - 延迟、算法混响、合唱与失真效果链，以及可单测的纯 TS 参数模型
 - 新增 32 声部 CPU 基准与生产 Worklet 验证记录
+- Phase 3 旋钮/滑块控件：拖拽、双击复位、键盘操作与 MIDI CC 绑定
+- 内置预设、localStorage/IndexedDB 持久化及版本化 JSON 导入导出
+- 双 LFO 与 Source → Target → Depth 调制矩阵，接入 AudioWorklet
+- 16 步音序器、音高/Velocity/BPM 编辑与 AudioContext lookahead Transport
 
 ### Changed
 

@@ -1,6 +1,7 @@
 export type MidiMessage =
   | { type: 'note-on'; channel: number; note: number; velocity: number }
   | { type: 'note-off'; channel: number; note: number }
+  | { type: 'control-change'; channel: number; controller: number; value: number }
   | { type: 'all-notes-off'; channel: number }
 
 /**
@@ -24,6 +25,9 @@ export function parseMidiMessage(data: ArrayLike<number> | null | undefined): Mi
   }
   if (command === 0xb0 && (note === 123 || note === 120)) {
     return { type: 'all-notes-off', channel }
+  }
+  if (command === 0xb0 && data.length > 2) {
+    return { type: 'control-change', channel, controller: note, value: velocity }
   }
   return null
 }

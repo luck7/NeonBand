@@ -25,8 +25,10 @@ UI 层 (React + Canvas/WebGL)
 ├── 预设管理面板
 
 状态层 (React Hooks + NoteManager)
-├── 音色参数状态
-├── 演奏状态 (Transport)
+├── 音色参数与预设状态
+├── 演奏状态 (AudioContext lookahead Transport)
+├── LFO / Modulation Matrix 状态
+├── MIDI CC 绑定
 ├── 复音管理
 ├── 效果链状态
 
@@ -34,6 +36,7 @@ UI 层 (React + Canvas/WebGL)
 ├── DSP 处理 (Oscillator → Filter → Envelope)
 ├── 多振荡器 (FM, WaveTable)
 ├── 效果链 (Delay, Reverb, Chorus, Distortion)
+├── Control-rate LFO / 调制偏移
 └── 主输出 (Gain Node)
 
 输入层 (Web MIDI / 键盘映射)
