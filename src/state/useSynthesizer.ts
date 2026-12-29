@@ -8,6 +8,11 @@ import {
   midiNoteAt,
 } from '../engine/keyboard'
 import { NoteManager } from '../engine/noteManager'
+import {
+  defaultSynthParameters,
+  sanitizeParameters,
+  type SynthParameters,
+} from '../engine/synthParameters'
 import { useMidiInput } from '../midi/useMidiInput'
 
 export type EngineStatus = 'idle' | 'starting' | 'running' | 'error'
@@ -24,17 +29,25 @@ export function useSynthesizer() {
   const [activeNotes, setActiveNotes] = useState<readonly number[]>([])
   const [octave, setOctave] = useState(DEFAULT_OCTAVE)
   const [volume, setVolume] = useState(0.65)
+  const [parameters, setParameters] = useState<SynthParameters>(() => ({
+    ...defaultSynthParameters,
+  }))
+  const parametersRef = useRef<SynthParameters>(parameters)
   const statusRef = useRef<EngineStatus>('idle')
   const octaveRef = useRef(DEFAULT_OCTAVE)
   const pressedComputerKeys = useRef(new Map<string, number>())
   const managerRef = useRef<NoteManager | null>(null)
 
   if (!managerRef.current) {
-    managerRef.current = new NoteManager({
-      onNoteOn: (note, velocity) => synthEngine.noteOn(note, velocity),
-      onNoteOff: (note) => synthEngine.noteOff(note),
-      onChange: (notes) => setActiveNotes([...notes]),
-    })
+    managerRef.current = new NoteManager(
+      {
+        onNoteOn: (note, velocity) => synthEngine.noteOn(note, velocity),
+        onNoteOff: (note) => synthEngine.noteOff(note),
+        onChange: (notes) => setActiveNotes([...notes]),
+      },
+      // The Worklet VoicePool owns the 32-voice limit and stealing policy.
+      Number.POSITIVE_INFINITY,
+    )
   }
   const manager = managerRef.current
 
@@ -45,6 +58,7 @@ export function useSynthesizer() {
     setError(null)
     try {
       await synthEngine.init()
+      synthEngine.setParameters(parametersRef.current)
       statusRef.current = 'running'
       setStatus('running')
     } catch (cause) {
@@ -121,6 +135,13 @@ export function useSynthesizer() {
     setVolume(clamped)
   }, [])
 
+  const updateParameters = useCallback((patch: Partial<SynthParameters>) => {
+    const next = sanitizeParameters({ ...parametersRef.current, ...patch })
+    parametersRef.current = next
+    setParameters(next)
+    synthEngine.setParameters(next)
+  }, [])
+
   useEffect(() => {
     if (status !== 'running') return
 
@@ -174,6 +195,7 @@ export function useSynthesizer() {
     activeNotes,
     octave,
     volume,
+    parameters,
     midiStatus,
     midiDeviceCount,
     start,
@@ -182,6 +204,7 @@ export function useSynthesizer() {
     releaseAll,
     changeOctave,
     changeVolume,
+    updateParameters,
     retryMidi,
   }
 }

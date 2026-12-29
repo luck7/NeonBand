@@ -16,7 +16,7 @@
 - **前端框架**: React + TypeScript
 - **构建工具**: Vite
 - **状态管理**: React Hooks + 输入来源 NoteManager（Zustand 为后续扩展）
-- **音频引擎**: Web Audio API + AudioWorklet（Phase 0）+ Tone.js（Phase 1）
+- **音频引擎**: Web Audio API + 自写 AudioWorklet DSP（Phase 2）
 - **MIDI 支持**: Web MIDI API
 - **打包优化**: Code splitting, lazy loading, WASM support
 - **其他**: PWA, Canvas 实时可视化, IndexedDB 缓存（后续阶段）
@@ -25,8 +25,8 @@
 
 ```
 src/
-  audio/          # Tone.js 合成引擎 + Phase 0 AudioWorklet
-  engine/         # 键盘映射、音符来源管理、preset 定义
+  audio/          # 自写 AudioWorklet DSP 与主线程引擎桥
+  engine/         # 键盘映射、纯 TS DSP、参数模型、Voice Pool
   midi/           # Web MIDI 接入
   ui/             # 琴键、示波器、频谱
   state/          # 演奏状态与输入生命周期
@@ -52,15 +52,31 @@ npm run build
 npm run preview
 ```
 
-## 🎮 使用指南（Phase 1）
+## 🎮 使用指南（Phase 2）
 
 1. 打开浏览器，访问本地开发服务器
-2. 点击“点击开始演奏”遮罩按钮，在用户手势下启动 Tone.js 音频引擎
+2. 点击“点击开始演奏”遮罩按钮，在用户手势下启动自写 AudioWorklet 音频引擎
 3. 使用鼠标/触控、电脑键盘或连接的 MIDI 键盘演奏
 4. 电脑键盘：`A S D F G H J K L` 为白键，`W E T Y U` 为黑键
 5. 调整主音量和八度，观察复音数、示波器与实时频谱
+6. 在 DSP 参数中切换减法合成/FM、波形、滤波、ADSR 和效果链
 
-MIDI 需要 HTTPS 或 localhost 环境；未连接设备或拒绝权限时，其他输入方式仍可正常使用。
+Phase 2 的合成、FM 算法矩阵、效果处理和 Voice Pool 都是纯 TypeScript 模块，并由独立的 AudioWorklet 运行。MIDI 需要 HTTPS 或 localhost 环境；未连接设备或拒绝权限时，其他输入方式仍可正常使用。
+
+### Phase 2 验证
+
+```bash
+# 32 声部、48 kHz、完整效果链；5 次 trial 取中位数
+npm run benchmark:engine -- --blocks=2000 --trials=5
+
+# 完整静态检查
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+基准目标是 Worklet 每个 128 采样块的 DSP 耗时低于对应音频块时长的 40%。测量环境、生产浏览器结果和仍需人工确认的项目见 [验证记录](docs/VERIFICATION.md)。
 
 ## 📜 许可证
 
@@ -69,7 +85,7 @@ MIT License
 ## 🙏 致谢
 
 - Vite 团队 - 极速构建工具
-- Tone.js 社区 - 快速原型开发
+- Tone.js 社区 - Phase 1 快速原型开发
 - Web Audio API 标准 - 专业音频处理
 - 所有开源贡献者
 

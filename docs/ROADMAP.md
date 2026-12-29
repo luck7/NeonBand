@@ -100,15 +100,17 @@ public/
 
 **里程碑：** 插 MIDI 键盘或用鼠标即可完整弹奏，无爆音。
 
-### Phase 2 · 合成引擎核心（第 4–6 周）
+### Phase 2 · 合成引擎核心（第 4–6 周）【✅ 已完成】
 
-- [ ] 自写减法合成 Worklet：多振荡器（锯齿/方波/脉冲）→ 滤波（Biquad 自实现）→ ADSR 包络
-- [ ] Voice Pool 复音管理（voice stealing 策略）
-- [ ] FM 合成算法（DX 系列风格：多 Operator + 算法矩阵）
-- [ ] 效果链：延迟、混响（卷积/算法）、合唱、失真
-- [ ] 参数模型与 UI 解耦（engine 层纯 TS，可单测）
+- [x] 自写减法合成 Worklet：多振荡器（锯齿/方波/脉冲）→ 滤波（Biquad 自实现）→ ADSR 包络
+- [x] Voice Pool 复音管理（voice stealing 策略）
+- [x] FM 合成算法（DX 系列风格：多 Operator + 算法矩阵）
+- [x] 效果链：延迟、混响（卷积/算法）、合唱、失真
+- [x] 参数模型与 UI 解耦（engine 层纯 TS，可单测）
 
 **里程碑：** Worklet DSP 替换 Tone.js 内核，32 复音稳定，CPU 占用达标。
+
+验证命令与测量结果见 [验证记录](VERIFICATION.md)；物理 MIDI 设备和听感检查仍需在本地设备上确认。
 
 ### Phase 3 · 编辑器与音色系统（第 7–9 周）
 

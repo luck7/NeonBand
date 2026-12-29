@@ -24,7 +24,7 @@ UI 层 (React + Canvas/WebGL)
 ├── 示波器/频谱可视化
 ├── 预设管理面板
 
-状态层 (Zustand)
+状态层 (React Hooks + NoteManager)
 ├── 音色参数状态
 ├── 演奏状态 (Transport)
 ├── 复音管理
@@ -85,13 +85,13 @@ UI 层 (React + Canvas/WebGL)
 - `src/audio/` - AudioWorklet 处理器 (独立 entry)
 - `src/engine/` - 参数模型与预设定义 (纯 TS)
 - `src/ui/` - 可视化组件与交互逻辑
-- `src/state/` - 状态管理 (Zustand)
+- `src/state/` - 演奏状态与输入生命周期管理
 - `src/midi/` - 输入设备接入与映射
 
 ### 5.2 音色系统
 
-- **基础音色**: 减法合成 (Tone.js)
-- **旗舰音色**: Faust → WASM (FM, 物理建模)
+- **基础音色**: 自写 AudioWorklet 减法合成与六 Operator FM
+- **旗舰音色**: Faust → WASM (物理建模、高级 FM)
 - **采样器**: Soundfont/SFZ 支持 (可选)
 - **AI 音色**: 后期可选神经合成模块
 
