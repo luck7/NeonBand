@@ -24,6 +24,7 @@ describe('16-step sequencer', () => {
     expect(pattern.note).toBe(127)
     expect(pattern.bpm).toBe(240)
     expect(pattern.velocities[3]).toBe(127)
+    expect(setStepVelocity(pattern, 3, Number.NaN)).toBe(pattern)
     expect(toggleStep(pattern, -1).changed).toBe(false)
   })
 

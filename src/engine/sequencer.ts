@@ -89,6 +89,7 @@ export function setStepVelocity(
   velocity: number,
 ): SequencerPattern {
   if (!Number.isInteger(step) || step < 0 || step >= STEPS_PER_PATTERN) return pattern
+  if (!Number.isFinite(velocity)) return pattern
   const velocities = [...pattern.velocities]
   velocities[step] = Math.min(127, Math.max(1, Math.round(velocity)))
   return { ...pattern, velocities }
@@ -155,7 +156,10 @@ export class ToneTransport {
     if (!Number.isFinite(stepsPerBeat) || stepsPerBeat <= 0) {
       throw new RangeError('Steps per beat must be positive')
     }
-    const bpm = Number.isFinite(pattern.bpm) && pattern.bpm > 0 ? pattern.bpm : DEFAULT_BPM
+    const bpm =
+      Number.isFinite(pattern.bpm) && pattern.bpm > 0
+        ? Math.min(240, Math.max(30, pattern.bpm))
+        : DEFAULT_BPM
     const secondsPerStep = 60 / bpm / stepsPerBeat
     const events: SequencerEvent[] = []
     // A fresh start can be in the past after a suspended audio context. Catch up
