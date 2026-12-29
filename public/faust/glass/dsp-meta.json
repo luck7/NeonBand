@@ -1,0 +1,113 @@
+{
+  "name": "glass",
+  "filename": "glass",
+  "version": "2.95.5",
+  "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+  "size": 262312,
+  "inputs": 0,
+  "outputs": 1,
+  "ui": [
+    {
+      "type": "vgroup",
+      "label": "glass",
+      "items": [
+        {
+          "type": "hslider",
+          "label": "attack",
+          "varname": "fHslider3",
+          "shortname": "attack",
+          "address": "/glass/attack",
+          "index": 262236,
+          "init": 0.005,
+          "min": 0.001,
+          "max": 5,
+          "step": 0.001
+        },
+        {
+          "type": "hslider",
+          "label": "cutoff",
+          "varname": "fHslider0",
+          "shortname": "cutoff",
+          "address": "/glass/cutoff",
+          "index": 262164,
+          "init": 3200,
+          "min": 40,
+          "max": 18000,
+          "step": 10
+        },
+        {
+          "type": "hslider",
+          "label": "decay",
+          "varname": "fHslider6",
+          "shortname": "decay",
+          "address": "/glass/decay",
+          "index": 262264,
+          "init": 0.25,
+          "min": 0.001,
+          "max": 5,
+          "step": 0.001
+        },
+        {
+          "type": "hslider",
+          "label": "freq",
+          "varname": "fHslider2",
+          "shortname": "freq",
+          "address": "/glass/freq",
+          "index": 262176,
+          "init": 440,
+          "min": 20,
+          "max": 20000,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "gate",
+          "varname": "fHslider4",
+          "shortname": "gate",
+          "address": "/glass/gate",
+          "index": 262240,
+          "init": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "release",
+          "varname": "fHslider7",
+          "shortname": "release",
+          "address": "/glass/release",
+          "index": 262268,
+          "init": 0.4,
+          "min": 0.01,
+          "max": 8,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "sustain",
+          "varname": "fHslider5",
+          "shortname": "sustain",
+          "address": "/glass/sustain",
+          "index": 262260,
+          "init": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "velocity",
+          "varname": "fHslider1",
+          "shortname": "velocity",
+          "address": "/glass/velocity",
+          "index": 262168,
+          "init": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      ]
+    }
+  ]
+}

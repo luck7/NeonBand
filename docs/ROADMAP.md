@@ -68,8 +68,10 @@ src/
   ui/             # 琴键、旋钮、示波器（Canvas/SVG 自绘组件）
   export/         # OfflineAudioContext 渲染 WAV / MediaRecorder 录音
   state/          # Zustand store（音色参数、演奏状态）
+faust/            # Faust DSP 源码、构建说明与第三方许可见证
 public/
   worklets/       # 编译后的 AudioWorklet 产物
+  faust/          # 构建产生的静态 WASM/meta，按需加载
   samples/        # 采样音色资源（大文件，按需加载）
 ```
 
@@ -122,15 +124,17 @@ public/
 
 **里程碑：** 用户可创建、保存、分享自己的音色。Transport 由自写调度器实现，不依赖 Tone.js。
 
-### Phase 4 · WASM 音质升级（第 10–12 周）
+### Phase 4 · WASM 音质升级（第 10–12 周）【✅ 已完成】
 
-- [ ] Faust 环境：DSP 源码 → faust2wasm 编译脚本
-- [ ] WASM 模块加载（Vite `?init` / Asset 分包，懒加载）
-- [ ] SharedArrayBuffer/MessagePort 传块桥接（注意 COOP/COEP 头）
-- [ ] 移植 2–3 个旗舰音色（如 DX7 FM、物理建模弦乐）
-- [ ] 性能基准：Worklet 线程耗时 < 40% 采样周期
+- [x] Faust 环境：DSP 源码 → faust2wasm 编译脚本（`npm run build:faust`）
+- [x] WASM 模块加载（Vite 静态 Asset 分包，首次选择音色时懒加载）
+- [x] SharedArrayBuffer/MessagePort 传块桥接（COOP/COEP，非隔离环境 MessagePort 回退）
+- [x] 移植 3 个旗舰音色：DX7 FM、物理建模吉他、Glass additive
+- [x] 性能基准：Worklet 线程耗时 < 40% 采样周期（32 声部实测）
 
-**里程碑：** 旗舰音色音质对标桌面插件，首包体积仍可控。
+**实现说明：** 原生合成器仍是默认引擎和加载失败回退；Faust 编译器只在构建时使用，浏览器按需获取 `public/faust/` 下的静态 WASM/meta 资源。详细构建、ABI 和第三方许可见 [`faust/README.md`](../faust/README.md)，测量结果见 [验证记录](VERIFICATION.md)。
+
+**里程碑：** 完成旗舰音色 WASM 路径，首包体积仍可控；实际听感与长时间演奏仍需本地设备确认。
 
 ### Phase 5 · 导出与协作（第 13–14 周）
 

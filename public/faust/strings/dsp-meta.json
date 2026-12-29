@@ -1,0 +1,77 @@
+{
+  "name": "strings",
+  "filename": "strings",
+  "version": "2.95.5",
+  "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+  "size": 32944,
+  "inputs": 0,
+  "outputs": 1,
+  "ui": [
+    {
+      "type": "vgroup",
+      "label": "strings",
+      "items": [
+        {
+          "type": "hslider",
+          "label": "attack",
+          "varname": "fHslider3",
+          "shortname": "attack",
+          "address": "/strings/attack",
+          "index": 32920,
+          "init": 0.005,
+          "min": 0.001,
+          "max": 5,
+          "step": 0.001
+        },
+        {
+          "type": "hslider",
+          "label": "freq",
+          "varname": "fHslider1",
+          "shortname": "freq",
+          "address": "/strings/freq",
+          "index": 8212,
+          "init": 440,
+          "min": 20,
+          "max": 20000,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "gate",
+          "varname": "fHslider2",
+          "shortname": "gate",
+          "address": "/strings/gate",
+          "index": 8252,
+          "init": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "release",
+          "varname": "fHslider4",
+          "shortname": "release",
+          "address": "/strings/release",
+          "index": 32932,
+          "init": 0.8,
+          "min": 0.01,
+          "max": 8,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "velocity",
+          "varname": "fHslider0",
+          "shortname": "velocity",
+          "address": "/strings/velocity",
+          "index": 0,
+          "init": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      ]
+    }
+  ]
+}
