@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Keep asset URLs relative so GitHub Pages project sites work under /NeonBand/.
+  base: './',
   plugins: [
     react(),
     VitePWA({
