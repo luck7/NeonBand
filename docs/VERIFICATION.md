@@ -62,3 +62,48 @@ Headless 环境不能验证物理 MIDI 设备、扬声器/耳机中的实际听�
 - 没有浏览器页面错误或控制台错误。
 
 自动化另覆盖 LFO 波形与路由归一化、参数偏移不修改基础参数、16 步事件调度、JSON 校验、localStorage/IndexedDB 回退、MIDI CC 解析/量程映射，以及控件拖拽、键盘和双击复位。物理 MIDI 设备和实际听感仍需人工确认。
+
+## Phase 4 · Faust WASM 音质升级
+
+日期：2026-12-28（UTC）
+
+### 构建与自动化
+
+```bash
+npm run build:faust
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+- 固定 `@grame/faustwasm@0.25.2`，构建使用 Faust 2.95.5。
+- `dx7`、`strings`、`glass` 均为 0 输入/1 输出，Node 原始 WASM 渲染和 Worklet 集成测试均产生有限、非零音频。
+- 21 个测试文件、64 个测试通过；lint、Prettier、TypeScript 和生产构建通过。
+- 生产bundle将 WASM/meta 作为独立静态资产复制到 `dist/faust/`， 启动不请求这些资源；首次选择音色时才懒加载。
+
+### 生产浏览器音频与桥接
+
+在 Headless Chromium 的真实 `AudioContext` 中验证：
+
+- 原生引擎启动后没有 Faust asset 请求；DX7、物理建模吉他、Glass 和原生回退均输出有限、非零波形。
+- 正常 COOP/COEP 配置下 `crossOriginIsolated: true`；SharedArrayBuffer 在演奏后包含 128 帧、非零的 raw mix。
+- 禁用隔离的测试浏览器中 `crossOriginIsolated: false`，MessagePort 回退返回 128 帧、有限且非零的 block。
+- 拦截 Glass WASM 请求后，界面回退到原生引擎，原生演奏仍非零；没有页面错误。
+- Phase 3 smoke 仍通过：预设 localStorage/IndexedDB、调制矩阵、CC 面板、16 步音序器、播放/停止和键盘输入正常。
+
+### 32 声部 Worklet 性能
+
+生产构建、44.1 kHz、128 帧 block、32 个同时激活声部，每次读数测量 64 个 `process()` 块。采样周期为 `128 × 1000 / 44100 = 2.9025 ms`。
+
+| Faust 音色     | ms/block | 采样块预算占比 |  目标 |
+| -------------- | -------: | -------------: | ----: |
+| DX7 FM | 0.4531 | 15.61% | < 40% |
+| 物理建模吉他 | 0.2656 | 9.15% | < 40% |
+| Glass additive | 0.2500 | 8.61% | < 40% |
+
+诊断消息 `{ type: 'benchmark', enabled: true }` 默认关闭；正常播放不开启计时。SharedArrayBuffer 仅用于诊断 block 镜像，正常音频不经过主线程中转。
+
+## 仍需人工确认
+
+Headless 环境不能验证物理 MIDI 设备、扬声器/耳机中的实际听感，以及长时间 32 声部 stealing 的爆音表现。发布前请再用本地 MIDI 键盘和耳机检查这些项目；GitHub Pages 等静态托管还需确认部署 Headers 与懒加载资源路径。

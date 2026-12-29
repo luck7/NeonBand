@@ -1,0 +1,125 @@
+{
+  "name": "dx7",
+  "filename": "dx7",
+  "version": "2.95.5",
+  "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+  "size": 262272,
+  "inputs": 0,
+  "outputs": 1,
+  "ui": [
+    {
+      "type": "vgroup",
+      "label": "dx7",
+      "items": [
+        {
+          "type": "hslider",
+          "label": "attack",
+          "varname": "fHslider1",
+          "shortname": "attack",
+          "address": "/dx7/attack",
+          "index": 262156,
+          "init": 0.01,
+          "min": 0.001,
+          "max": 5,
+          "step": 0.001
+        },
+        {
+          "type": "hslider",
+          "label": "decay",
+          "varname": "fHslider4",
+          "shortname": "decay",
+          "address": "/dx7/decay",
+          "index": 262192,
+          "init": 0.25,
+          "min": 0.001,
+          "max": 5,
+          "step": 0.001
+        },
+        {
+          "type": "hslider",
+          "label": "freq",
+          "varname": "fHslider6",
+          "shortname": "freq",
+          "address": "/dx7/freq",
+          "index": 262212,
+          "init": 440,
+          "min": 20,
+          "max": 20000,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "gate",
+          "varname": "fHslider2",
+          "shortname": "gate",
+          "address": "/dx7/gate",
+          "index": 262160,
+          "init": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "index",
+          "varname": "fHslider7",
+          "shortname": "index",
+          "address": "/dx7/index",
+          "index": 262216,
+          "init": 2.5,
+          "min": 0,
+          "max": 12,
+          "step": 0.1
+        },
+        {
+          "type": "hslider",
+          "label": "ratio",
+          "varname": "fHslider8",
+          "shortname": "ratio",
+          "address": "/dx7/ratio",
+          "index": 262220,
+          "init": 1,
+          "min": 0.25,
+          "max": 4,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "release",
+          "varname": "fHslider5",
+          "shortname": "release",
+          "address": "/dx7/release",
+          "index": 262196,
+          "init": 0.8,
+          "min": 0.01,
+          "max": 8,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "sustain",
+          "varname": "fHslider3",
+          "shortname": "sustain",
+          "address": "/dx7/sustain",
+          "index": 262188,
+          "init": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        {
+          "type": "hslider",
+          "label": "velocity",
+          "varname": "fHslider0",
+          "shortname": "velocity",
+          "address": "/dx7/velocity",
+          "index": 262144,
+          "init": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      ]
+    }
+  ]
+}

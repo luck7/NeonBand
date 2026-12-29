@@ -9,16 +9,32 @@ import {
   sanitizeParameters,
   type SynthParameters,
 } from '../engine/synthParameters'
-import type { SynthWorkletMessage } from './synthMessages'
+import type { FaustEngineId } from '../engine/faust'
+import { isFaustVoiceId } from '../engine/faust'
+import { loadFaustAsset, type FaustAsset } from './faustAssets'
+import type { FaustBlockResult, SynthWorkletMessage } from './synthMessages'
 import workletUrl from './synth.worklet.ts?worker&url'
 
 const DEFAULT_VOLUME = 0.65
+const SHARED_HEADER_BYTES = 8
+const SHARED_BLOCK_FRAMES = 128
+
+export type FaustStatus = 'native' | 'loading' | 'ready' | 'error'
+
+interface PendingBlockRequest {
+  resolve: (block: Float32Array) => void
+  reject: (error: Error) => void
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-/** Main-thread AudioContext and message bridge for the custom Worklet DSP. */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/** Main-thread AudioContext and MessagePort bridge for native and Faust DSP. */
 export class SynthEngine {
   private context: AudioContext | null = null
   private workletNode: AudioWorkletNode | null = null
@@ -30,6 +46,26 @@ export class SynthEngine {
   private parameters: SynthParameters = { ...defaultSynthParameters }
   private modulationMatrix: ModulationMatrix = sanitizeModulationMatrix(defaultModulationMatrix)
   private volume = DEFAULT_VOLUME
+  private selectedFaustVoice: FaustEngineId = 'native'
+  private faustStatus: FaustStatus = 'native'
+  private faustError: string | null = null
+  private faustAsset: FaustAsset | null = null
+  private faustRequest = 0
+  private sharedBlockBuffer: SharedArrayBuffer | null = null
+  private lastFaustBlock: Float32Array | null = null
+  private nextBlockRequest = 0
+  private readonly blockRequests = new Map<number, PendingBlockRequest>()
+  private readonly faustListeners = new Set<() => void>()
+
+  subscribeFaustStatus(listener: () => void): () => void {
+    this.faustListeners.add(listener)
+    listener()
+    return () => this.faustListeners.delete(listener)
+  }
+
+  private emitFaustStatus(): void {
+    for (const listener of this.faustListeners) listener()
+  }
 
   async init(): Promise<void> {
     if (this.context && this.workletNode) {
@@ -58,6 +94,11 @@ export class SynthEngine {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       })
+      workletNode.port.onmessage = (
+        event: MessageEvent<SynthWorkletMessage | FaustBlockResult>,
+      ) => {
+        this.handleWorkletMessage(event.data)
+      }
       const masterGain = context.createGain()
       masterGain.gain.value = this.volume
       const analyser = context.createAnalyser()
@@ -67,6 +108,11 @@ export class SynthEngine {
       workletNode.connect(masterGain)
       masterGain.connect(analyser)
       analyser.connect(context.destination)
+      this.sharedBlockBuffer = this.createSharedBlockBuffer()
+      workletNode.port.postMessage({
+        type: 'faust-bridge',
+        ...(this.sharedBlockBuffer ? { sharedBuffer: this.sharedBlockBuffer } : {}),
+      } satisfies SynthWorkletMessage)
       workletNode.port.postMessage({
         type: 'parameters',
         parameters: this.parameters,
@@ -82,10 +128,147 @@ export class SynthEngine {
       this.analyser = analyser
       this.waveformData = new Float32Array(analyser.fftSize)
       this.spectrumData = new Float32Array(analyser.frequencyBinCount)
+
+      if (this.selectedFaustVoice === 'native') {
+        workletNode.port.postMessage({ type: 'faust-voice', voice: 'native' })
+      } else if (this.faustAsset) {
+        this.sendFaustAsset(this.faustAsset)
+      } else {
+        // Loading remains lazy; init never waits for a flagship WASM asset.
+        void this.setFaustVoice(this.selectedFaustVoice)
+      }
     } catch (error) {
       if (context.state !== 'closed') await context.close().catch(() => undefined)
       throw error
     }
+  }
+
+  private createSharedBlockBuffer(): SharedArrayBuffer | null {
+    if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') return null
+    return new SharedArrayBuffer(SHARED_HEADER_BYTES + SHARED_BLOCK_FRAMES * 4)
+  }
+
+  private sendFaustAsset(asset: FaustAsset): void {
+    if (!this.workletNode) return
+    this.workletNode.port.postMessage({ type: 'faust-voice', voice: asset.id })
+    this.workletNode.port.postMessage({
+      type: 'faust-load',
+      voice: asset.id,
+      metadata: asset.metadata,
+      // Do not transfer the cached buffer: another voice selection may reuse it.
+      wasm: asset.bytes.slice().buffer,
+    } satisfies SynthWorkletMessage)
+    this.workletNode.port.postMessage({
+      type: 'parameters',
+      parameters: this.parameters,
+    } satisfies SynthWorkletMessage)
+    this.workletNode.port.postMessage({
+      type: 'modulation',
+      matrix: this.modulationMatrix,
+    } satisfies SynthWorkletMessage)
+  }
+
+  private handleWorkletMessage(message: SynthWorkletMessage | FaustBlockResult): void {
+    if (message.type === 'faust-block') {
+      const request = this.blockRequests.get(message.requestId ?? -1)
+      if (!request) return
+      this.blockRequests.delete(message.requestId ?? -1)
+      const block = message.shared ? this.readSharedBlock() : message.block
+      this.lastFaustBlock = block ?? new Float32Array(0)
+      request.resolve(this.lastFaustBlock)
+      return
+    }
+    if (message.type === 'faust-error') {
+      if (message.voice !== this.selectedFaustVoice) return
+      this.faustAsset = null
+      this.selectedFaustVoice = 'native'
+      this.faustStatus = 'error'
+      this.faustError = message.message
+      this.workletNode?.port.postMessage({ type: 'faust-voice', voice: 'native' })
+      this.emitFaustStatus()
+      return
+    }
+    if (message.type === 'faust-ready' && message.voice === this.selectedFaustVoice) {
+      this.faustStatus = 'ready'
+      this.faustError = null
+      this.emitFaustStatus()
+    }
+  }
+
+  async setFaustVoice(id: FaustEngineId): Promise<boolean> {
+    const request = ++this.faustRequest
+    this.selectedFaustVoice = id
+    this.faustError = null
+    if (id === 'native') {
+      this.faustStatus = 'native'
+      this.workletNode?.port.postMessage({ type: 'faust-voice', voice: 'native' })
+      this.emitFaustStatus()
+      return true
+    }
+    if (!isFaustVoiceId(id)) {
+      this.selectedFaustVoice = 'native'
+      this.faustStatus = 'error'
+      this.faustError = 'Unknown Faust voice'
+      this.emitFaustStatus()
+      return false
+    }
+
+    this.faustStatus = 'loading'
+    this.emitFaustStatus()
+    try {
+      const asset = await loadFaustAsset(id)
+      if (request !== this.faustRequest) return false
+      this.faustAsset = asset
+      this.faustStatus = 'ready'
+      this.sendFaustAsset(asset)
+      this.emitFaustStatus()
+      return true
+    } catch (error) {
+      if (request !== this.faustRequest) return false
+      this.faustAsset = null
+      this.selectedFaustVoice = 'native'
+      this.faustStatus = 'error'
+      this.faustError = errorMessage(error)
+      this.workletNode?.port.postMessage({ type: 'faust-voice', voice: 'native' })
+      this.emitFaustStatus()
+      return false
+    }
+  }
+
+  getFaustVoice(): FaustEngineId {
+    return this.selectedFaustVoice
+  }
+
+  getFaustStatus(): FaustStatus {
+    return this.faustStatus
+  }
+
+  getFaustError(): string | null {
+    return this.faustError
+  }
+
+  /** Capture one raw Faust mix block for diagnostics without adding an audio hop. */
+  requestFaustBlock(): Promise<Float32Array> {
+    if (!this.workletNode) return Promise.reject(new Error('Audio engine is not initialized'))
+    const requestId = ++this.nextBlockRequest
+    return new Promise<Float32Array>((resolve, reject) => {
+      this.blockRequests.set(requestId, { resolve, reject })
+      this.workletNode?.port.postMessage({ type: 'faust-capture-block', requestId })
+    })
+  }
+
+  private readSharedBlock(): Float32Array | null {
+    if (!this.sharedBlockBuffer) return null
+    const header = new Int32Array(this.sharedBlockBuffer, 0, 2)
+    const data = new Float32Array(this.sharedBlockBuffer, SHARED_HEADER_BYTES)
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const sequence = Atomics.load(header, 0)
+      if (sequence % 2 !== 0) continue
+      const count = Math.min(SHARED_BLOCK_FRAMES, Math.max(0, Atomics.load(header, 1)))
+      const block = data.slice(0, count)
+      if (Atomics.load(header, 0) === sequence) return block
+    }
+    return this.lastFaustBlock ? this.lastFaustBlock.slice() : new Float32Array(0)
   }
 
   noteOn(note: number, velocity = 0.8): void {
@@ -156,7 +339,13 @@ export class SynthEngine {
   }
 
   dispose(): void {
+    this.faustRequest += 1
+    for (const request of this.blockRequests.values()) {
+      request.reject(new Error('Audio engine disposed'))
+    }
+    this.blockRequests.clear()
     this.workletNode?.port.postMessage({ type: 'all-notes-off' })
+    if (this.workletNode) this.workletNode.port.onmessage = null
     this.workletNode?.disconnect()
     this.masterGain?.disconnect()
     this.analyser?.disconnect()
@@ -167,6 +356,12 @@ export class SynthEngine {
     this.analyser = null
     this.waveformData = null
     this.spectrumData = null
+    this.sharedBlockBuffer = null
+    this.lastFaustBlock = null
+    this.selectedFaustVoice = 'native'
+    this.faustStatus = 'native'
+    this.faustAsset = null
+    this.emitFaustStatus()
     if (context && context.state !== 'closed') void context.close().catch(() => undefined)
   }
 }

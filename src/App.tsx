@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 import { synthEngine } from './audio/synthEngine'
 import { MAX_OCTAVE, MAX_POLYPHONY, MIN_OCTAVE, midiNoteToName } from './engine/keyboard'
@@ -19,6 +19,9 @@ import { SequencerControls } from './ui/SequencerControls'
 import { Spectrum } from './ui/Spectrum'
 import { useSequencer } from './state/useSequencer'
 import { useSynthesizer } from './state/useSynthesizer'
+import { FaustControls } from './ui/FaustControls'
+import type { FaustEngineId } from './engine/faust'
+import type { FaustStatus } from './audio/synthEngine'
 
 const MIDI_LABELS: Record<MidiStatus, string> = {
   idle: 'MIDI 待连接',
@@ -43,7 +46,7 @@ function StartOverlay({ status, error, onStart }: StartOverlayProps) {
         <span className="start-mark" aria-hidden="true">
           ◈
         </span>
-        <p className="eyebrow">Phase 3 / 合成与调制</p>
+        <p className="eyebrow">Phase 4 / WASM 音质升级</p>
         <h2 id="start-title">准备好开始演奏了吗？</h2>
         <p>点击开始将在你的手势下启动音频。随后可以使用鼠标、触控、电脑键盘或 MIDI 键盘演奏。</p>
         <button
@@ -83,6 +86,7 @@ function App() {
     setCcBinding,
     removeCcBinding,
     releaseSource,
+    releaseAll,
     midiStatus,
     midiDeviceCount,
     start,
@@ -94,6 +98,31 @@ function App() {
     retryMidi,
   } = useSynthesizer()
 
+  const [faustVoice, setFaustVoice] = useState<FaustEngineId>(() => synthEngine.getFaustVoice())
+  const [faustStatus, setFaustStatus] = useState<FaustStatus>(() => synthEngine.getFaustStatus())
+  const [faustError, setFaustError] = useState<string | null>(() => synthEngine.getFaustError())
+  const changeFaustVoice = useCallback(
+    async (next: FaustEngineId) => {
+      releaseAll()
+      setFaustVoice(next)
+      setFaustStatus(next === 'native' ? 'native' : 'loading')
+      setFaustError(null)
+      await synthEngine.setFaustVoice(next)
+      setFaustVoice(synthEngine.getFaustVoice())
+      setFaustStatus(synthEngine.getFaustStatus())
+      setFaustError(synthEngine.getFaustError())
+    },
+    [releaseAll],
+  )
+  useEffect(
+    () =>
+      synthEngine.subscribeFaustStatus(() => {
+        setFaustVoice(synthEngine.getFaustVoice())
+        setFaustStatus(synthEngine.getFaustStatus())
+        setFaustError(synthEngine.getFaustError())
+      }),
+    [],
+  )
   const [modulation, setModulation] = useState<ModulationMatrix>(() =>
     sanitizeModulationMatrix(defaultModulationMatrix),
   )
@@ -156,7 +185,7 @@ function App() {
             </span>
             <div>
               <h1>NeonBand</h1>
-              <p className="tagline">Web Synthesizer · Phase 3 Modulation & Sequencer</p>
+              <p className="tagline">Web Synthesizer · Phase 4 Faust WASM</p>
             </div>
           </div>
           <div className="status-pill" data-status={status}>
@@ -172,7 +201,7 @@ function App() {
           <section className="panel instrument-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Phase 3 / 合成与调制</p>
+                <p className="eyebrow">Phase 4 / 合成与 WASM</p>
                 <h2>NeonBand Synth</h2>
               </div>
               <span className="engine-badge">AudioWorklet · 32 Voice DSP</span>
@@ -265,6 +294,14 @@ function App() {
 
           <EngineControls parameters={parameters} onChange={updateParameters} />
 
+          <FaustControls
+            value={faustVoice}
+            status={faustStatus}
+            error={faustError}
+            disabled={!isRunning}
+            onChange={(voice) => void changeFaustVoice(voice)}
+          />
+
           <PresetControls
             parameters={parameters}
             modulation={modulation}
@@ -349,7 +386,7 @@ function App() {
 
         <footer className="footer">
           <span>NeonBand v0.1.0</span>
-          <span className="muted">Phase 3：预设 · LFO 矩阵 · MIDI CC · 16 步音序器</span>
+          <span className="muted">Phase 4：Faust WASM · 原生回退 · 懒加载</span>
         </footer>
       </div>
 

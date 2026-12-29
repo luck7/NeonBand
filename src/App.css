@@ -112,6 +112,7 @@
 
 .instrument-panel,
 .engine-panel,
+.faust-panel,
 .performance-panel {
   grid-column: 1 / -1;
 }
