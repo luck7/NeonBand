@@ -100,6 +100,15 @@ describe('SynthEngine', () => {
       type: 'parameters',
       parameters: expect.objectContaining({ mode: 'fm', cutoff: 1000 }),
     })
+    engine.setModulationMatrix({
+      ...engine.getModulationMatrix(),
+      routes: [{ id: 'test', source: 'lfo1', target: 'cutoff', depth: 0.25 }],
+    })
+    expect(engine.getModulationMatrix().routes).toHaveLength(1)
+    expect(nodes[0].port.postMessage).toHaveBeenCalledWith({
+      type: 'modulation',
+      matrix: expect.objectContaining({ routes: expect.any(Array) }),
+    })
 
     engine.setVolume(0.25)
     expect(contexts[0].gainNode.gain.value).toBe(0.25)

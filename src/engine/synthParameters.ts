@@ -33,6 +33,26 @@ export interface SynthParameters extends ADSRParameters {
   distortionAmount: number
 }
 
+export const PARAMETER_RANGES = {
+  detune: { min: 0, max: 50, step: 1 },
+  pulseWidth: { min: 0.05, max: 0.95, step: 0.01 },
+  cutoff: { min: 40, max: 18000, step: 10 },
+  resonance: { min: 0.1, max: 20, step: 0.1 },
+  attack: { min: 0.001, max: 5, step: 0.001 },
+  decay: { min: 0.001, max: 5, step: 0.001 },
+  sustain: { min: 0, max: 1, step: 0.01 },
+  release: { min: 0.01, max: 8, step: 0.01 },
+  fmAlgorithm: { min: 1, max: 8, step: 1 },
+  fmRatio: { min: 0.25, max: 4, step: 0.05 },
+  fmModulationIndex: { min: 0, max: 12, step: 0.1 },
+  delayMix: { min: 0, max: 1, step: 0.01 },
+  reverbMix: { min: 0, max: 1, step: 0.01 },
+  chorusMix: { min: 0, max: 1, step: 0.01 },
+  distortionAmount: { min: 0, max: 1, step: 0.01 },
+} as const
+
+export type ControllableParameter = keyof typeof PARAMETER_RANGES
+
 export const defaultSynthParameters: SynthParameters = {
   mode: 'subtractive',
   oscillator: 'sawtooth',

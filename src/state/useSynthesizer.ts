@@ -14,6 +14,7 @@ import {
   type SynthParameters,
 } from '../engine/synthParameters'
 import { useMidiInput } from '../midi/useMidiInput'
+import { useMidiCcBindings } from '../midi/useMidiCcBindings'
 
 export type EngineStatus = 'idle' | 'starting' | 'running' | 'error'
 
@@ -142,6 +143,13 @@ export function useSynthesizer() {
     synthEngine.setParameters(next)
   }, [])
 
+  const {
+    bindings: ccBindings,
+    setBinding: setCcBinding,
+    removeBinding: removeCcBinding,
+    handleControlChange,
+  } = useMidiCcBindings({ onChange: updateParameters })
+
   useEffect(() => {
     if (status !== 'running') return
 
@@ -178,6 +186,7 @@ export function useSynthesizer() {
     onNoteOn: playNote,
     onNoteOff: stopNote,
     onAllNotesOff: releaseSource,
+    onControlChange: handleControlChange,
   })
 
   useEffect(() => {
@@ -196,12 +205,16 @@ export function useSynthesizer() {
     octave,
     volume,
     parameters,
+    ccBindings,
+    setCcBinding,
+    removeCcBinding,
     midiStatus,
     midiDeviceCount,
     start,
     playNote,
     stopNote,
     releaseAll,
+    releaseSource,
     changeOctave,
     changeVolume,
     updateParameters,

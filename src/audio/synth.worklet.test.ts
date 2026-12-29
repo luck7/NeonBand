@@ -56,6 +56,16 @@ describe('synth Worklet processor', () => {
     expect(channels[0].every((sample) => sample === 0)).toBe(true)
 
     send({ type: 'parameters', parameters: { ...defaultSynthParameters, mode: 'fm' } })
+    send({
+      type: 'modulation',
+      matrix: {
+        lfos: {
+          lfo1: { rate: 1, shape: 'sine', phase: 0.25 },
+          lfo2: { rate: 2, shape: 'triangle', phase: 0 },
+        },
+        routes: [{ id: 'test-sustain', source: 'lfo1', target: 'sustain', depth: 0.5 }],
+      },
+    })
     send({ type: 'note-on', note: 60, velocity: 0.8 })
     processor.process([], [channels])
     expect(channels[0].every((sample) => Number.isFinite(sample))).toBe(true)

@@ -9,10 +9,17 @@ interface UseMidiInputOptions {
   onNoteOn: (source: string, note: number, velocity: number) => void
   onNoteOff: (source: string, note: number) => void
   onAllNotesOff: (prefix: string) => void
+  onControlChange?: (controller: number, value: number, source: string) => void
 }
 
 /** Connects Web MIDI after audio starts, with explicit fallback statuses. */
-export function useMidiInput({ enabled, onNoteOn, onNoteOff, onAllNotesOff }: UseMidiInputOptions) {
+export function useMidiInput({
+  enabled,
+  onNoteOn,
+  onNoteOff,
+  onAllNotesOff,
+  onControlChange,
+}: UseMidiInputOptions) {
   const [status, setStatus] = useState<MidiStatus>('idle')
   const [deviceCount, setDeviceCount] = useState(0)
   const [attempt, setAttempt] = useState(0)
@@ -39,6 +46,8 @@ export function useMidiInput({ enabled, onNoteOn, onNoteOff, onAllNotesOff }: Us
         onNoteOn(`${source}:${message.note}`, message.note, message.velocity / 127)
       } else if (message.type === 'note-off') {
         onNoteOff(`${source}:${message.note}`, message.note)
+      } else if (message.type === 'control-change') {
+        onControlChange?.(message.controller, message.value, source)
       } else {
         onAllNotesOff('midi:')
       }
@@ -113,7 +122,7 @@ export function useMidiInput({ enabled, onNoteOn, onNoteOff, onAllNotesOff }: Us
       handlers.forEach((_handler, input) => detachInput(input))
       onAllNotesOff('midi:')
     }
-  }, [attempt, enabled, onAllNotesOff, onNoteOff, onNoteOn])
+  }, [attempt, enabled, onAllNotesOff, onControlChange, onNoteOff, onNoteOn])
 
   return { midiStatus: status, midiDeviceCount: deviceCount, retryMidi: retry }
 }

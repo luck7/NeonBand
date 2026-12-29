@@ -27,15 +27,17 @@ function renderMidiInput() {
   const onNoteOn = vi.fn()
   const onNoteOff = vi.fn()
   const onAllNotesOff = vi.fn()
+  const onControlChange = vi.fn()
   const view = renderHook(() =>
     useMidiInput({
       enabled: true,
       onNoteOn,
       onNoteOff,
       onAllNotesOff,
+      onControlChange,
     }),
   )
-  return { ...view, onNoteOn, onNoteOff, onAllNotesOff }
+  return { ...view, onNoteOn, onNoteOff, onAllNotesOff, onControlChange }
 }
 
 afterEach(() => {
@@ -58,7 +60,8 @@ describe('useMidiInput', () => {
   it('routes note messages and detaches input handlers on cleanup', async () => {
     const input: FakeInput = { id: 'test-keyboard', onmidimessage: null }
     setRequestMIDIAccess(vi.fn(() => Promise.resolve(createAccess([input]))))
-    const { result, onNoteOn, onNoteOff, onAllNotesOff, unmount } = renderMidiInput()
+    const { result, onNoteOn, onNoteOff, onAllNotesOff, onControlChange, unmount } =
+      renderMidiInput()
     await waitFor(() => expect(result.current.midiStatus).toBe('connected'))
 
     act(() => {
@@ -74,6 +77,13 @@ describe('useMidiInput', () => {
       } as MIDIMessageEvent)
     })
     expect(onNoteOff).toHaveBeenCalledWith('midi:test-keyboard:0:60', 60)
+
+    act(() => {
+      input.onmidimessage?.({
+        data: new Uint8Array([0xb0, 1, 127]),
+      } as MIDIMessageEvent)
+    })
+    expect(onControlChange).toHaveBeenCalledWith(1, 127, 'midi:test-keyboard:0')
 
     act(() => {
       input.onmidimessage?.({

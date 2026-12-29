@@ -1,12 +1,23 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import './App.css'
 import { synthEngine } from './audio/synthEngine'
 import { MAX_OCTAVE, MAX_POLYPHONY, MIN_OCTAVE, midiNoteToName } from './engine/keyboard'
+import {
+  defaultModulationMatrix,
+  sanitizeModulationMatrix,
+  type ModulationMatrix,
+} from './engine/modulation'
+import type { SynthPreset } from './engine/presets'
 import type { MidiStatus } from './midi/useMidiInput'
 import { EngineControls } from './ui/EngineControls'
 import { Keyboard } from './ui/Keyboard'
+import { MidiCcControls } from './ui/MidiCcControls'
+import { ModulationControls } from './ui/ModulationControls'
 import { Oscilloscope } from './ui/Oscilloscope'
+import { PresetControls } from './ui/PresetControls'
+import { SequencerControls } from './ui/SequencerControls'
 import { Spectrum } from './ui/Spectrum'
+import { useSequencer } from './state/useSequencer'
 import { useSynthesizer } from './state/useSynthesizer'
 
 const MIDI_LABELS: Record<MidiStatus, string> = {
@@ -32,7 +43,7 @@ function StartOverlay({ status, error, onStart }: StartOverlayProps) {
         <span className="start-mark" aria-hidden="true">
           ◈
         </span>
-        <p className="eyebrow">Phase 2 / 合成引擎核心</p>
+        <p className="eyebrow">Phase 3 / 合成与调制</p>
         <h2 id="start-title">准备好开始演奏了吗？</h2>
         <p>点击开始将在你的手势下启动音频。随后可以使用鼠标、触控、电脑键盘或 MIDI 键盘演奏。</p>
         <button
@@ -68,6 +79,10 @@ function App() {
     octave,
     volume,
     parameters,
+    ccBindings,
+    setCcBinding,
+    removeCcBinding,
+    releaseSource,
     midiStatus,
     midiDeviceCount,
     start,
@@ -78,6 +93,33 @@ function App() {
     updateParameters,
     retryMidi,
   } = useSynthesizer()
+
+  const [modulation, setModulation] = useState<ModulationMatrix>(() =>
+    sanitizeModulationMatrix(defaultModulationMatrix),
+  )
+  const updateModulation = useCallback((next: ModulationMatrix) => {
+    const safe = sanitizeModulationMatrix(next)
+    setModulation(safe)
+    synthEngine.setModulationMatrix(safe)
+  }, [])
+  const isRunning = status === 'running'
+  const sequencer = useSequencer({
+    enabled: isRunning,
+    playNote,
+    stopNote,
+    releaseSource,
+  })
+  const setSequencerPattern = sequencer.setPattern
+  const stopSequencer = sequencer.stop
+  const loadPreset = useCallback(
+    (preset: SynthPreset) => {
+      stopSequencer()
+      updateParameters(preset.parameters)
+      updateModulation(preset.modulation)
+      setSequencerPattern(preset.pattern)
+    },
+    [setSequencerPattern, stopSequencer, updateModulation, updateParameters],
+  )
 
   const getWaveform = useCallback(() => synthEngine.getWaveform(), [])
   const getSpectrum = useCallback(() => synthEngine.getSpectrum(), [])
@@ -94,7 +136,6 @@ function App() {
     [stopNote],
   )
 
-  const isRunning = status === 'running'
   const midiDetail =
     midiStatus === 'connected'
       ? `${midiDeviceCount} 个输入设备`
@@ -115,7 +156,7 @@ function App() {
             </span>
             <div>
               <h1>NeonBand</h1>
-              <p className="tagline">Web Synthesizer · Phase 2 Custom DSP</p>
+              <p className="tagline">Web Synthesizer · Phase 3 Modulation & Sequencer</p>
             </div>
           </div>
           <div className="status-pill" data-status={status}>
@@ -131,7 +172,7 @@ function App() {
           <section className="panel instrument-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Phase 2 / 合成引擎核心</p>
+                <p className="eyebrow">Phase 3 / 合成与调制</p>
                 <h2>NeonBand Synth</h2>
               </div>
               <span className="engine-badge">AudioWorklet · 32 Voice DSP</span>
@@ -224,6 +265,31 @@ function App() {
 
           <EngineControls parameters={parameters} onChange={updateParameters} />
 
+          <PresetControls
+            parameters={parameters}
+            modulation={modulation}
+            pattern={sequencer.pattern}
+            onLoad={loadPreset}
+          />
+
+          <ModulationControls matrix={modulation} onChange={updateModulation} />
+
+          <SequencerControls
+            pattern={sequencer.pattern}
+            isPlaying={sequencer.isPlaying}
+            currentStep={sequencer.currentStep}
+            disabled={!isRunning}
+            onChange={sequencer.setPattern}
+            onStart={sequencer.start}
+            onStop={sequencer.stop}
+          />
+
+          <MidiCcControls
+            bindings={ccBindings}
+            onSetBinding={setCcBinding}
+            onRemoveBinding={removeCcBinding}
+          />
+
           <section className="panel visualizer">
             <div className="panel-header">
               <h3>示波器</h3>
@@ -283,7 +349,7 @@ function App() {
 
         <footer className="footer">
           <span>NeonBand v0.1.0</span>
-          <span className="muted">Phase 2：自写 Worklet DSP · FM · Voice Pool · 效果链</span>
+          <span className="muted">Phase 3：预设 · LFO 矩阵 · MIDI CC · 16 步音序器</span>
         </footer>
       </div>
 

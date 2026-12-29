@@ -112,15 +112,15 @@ public/
 
 验证命令与测量结果见 [验证记录](VERIFICATION.md)；物理 MIDI 设备和听感检查仍需在本地设备上确认。
 
-### Phase 3 · 编辑器与音色系统（第 7–9 周）
+### Phase 3 · 编辑器与音色系统（第 7–9 周）【✅ 已完成】
 
-- [ ] 旋钮/滑杆组件库（支持拖拽、双击重置、MIDI CC 绑定）
-- [ ] 预设系统：内置音色库 + localStorage/IndexedDB 保存 + 导入导出 JSON
-- [ ] LFO 矩阵（可路由到任意参数）
-- [ ] 调制矩阵（Modulation Matrix：源 → 目标 → 深度）
-- [ ] 音序器（16 步基础版，Tone Transport）
+- [x] 旋钮/滑杆组件库（支持拖拽、双击重置、MIDI CC 绑定）
+- [x] 预设系统：内置音色库 + localStorage/IndexedDB 保存 + 导入导出 JSON
+- [x] LFO 矩阵（可路由到合成参数）
+- [x] 调制矩阵（Modulation Matrix：源 → 目标 → 深度）
+- [x] 音序器（16 步基础版，AudioContext lookahead Transport）
 
-**里程碑：** 用户可创建、保存、分享自己的音色。
+**里程碑：** 用户可创建、保存、分享自己的音色。Transport 由自写调度器实现，不依赖 Tone.js。
 
 ### Phase 4 · WASM 音质升级（第 10–12 周）
 

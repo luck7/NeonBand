@@ -1,6 +1,7 @@
 import type { SynthBenchmarkResult, SynthWorkletMessage } from './synthMessages'
 import { isValidMidiNote, MAX_POLYPHONY } from '../engine/keyboard'
 import { EffectsProcessor } from '../engine/dsp/effects'
+import { applyModulation, ModulationEngine, sanitizeModulationMatrix } from '../engine/modulation'
 import {
   defaultSynthParameters,
   sanitizeParameters,
@@ -19,6 +20,9 @@ class SynthProcessor extends AudioWorkletProcessor {
   private readonly effects = new EffectsProcessor(sampleRate)
   private readonly processorSampleRate = sampleRate
   private parameters: SynthParameters = { ...defaultSynthParameters }
+  private readonly modulation = new ModulationEngine()
+  private parametersDirty = true
+  private modulationWasActive = false
   private mix = new Float32Array(128)
   private nextAge = 0
   private benchmarkEnabled = false
@@ -61,10 +65,12 @@ class SynthProcessor extends AudioWorkletProcessor {
       }
       case 'parameters': {
         this.parameters = sanitizeParameters(message.parameters)
-        this.effects.setParameters(this.parameters)
-        for (const voice of this.voices.values()) {
-          voice.updateParameters(this.parameters, sampleRate)
-        }
+        this.parametersDirty = true
+        break
+      }
+      case 'modulation': {
+        this.modulation.setMatrix(sanitizeModulationMatrix(message.matrix))
+        this.parametersDirty = true
         break
       }
       case 'benchmark': {
@@ -81,8 +87,20 @@ class SynthProcessor extends AudioWorkletProcessor {
     const output = outputs[0]
     if (output && output.length > 0) {
       const frameCount = output[0].length
-      const parameters = this.parameters
       const sampleRate = this.processorSampleRate
+      const modulationActive = this.modulation.active
+      const offsets = this.modulation.processBlock(sampleRate, frameCount)
+      const parameters = modulationActive
+        ? applyModulation(this.parameters, offsets)
+        : this.parameters
+      if (modulationActive || this.modulationWasActive || this.parametersDirty) {
+        this.effects.setParameters(parameters)
+        for (const voice of this.voices.values()) {
+          voice.updateParameters(parameters, sampleRate)
+        }
+        this.parametersDirty = false
+      }
+      this.modulationWasActive = modulationActive
       const effects = this.effects
       let mix = this.mix
       if (mix.length < frameCount) {

@@ -1,5 +1,11 @@
 import { FM_ALGORITHMS } from '../engine/fmAlgorithms'
-import type { SynthParameters } from '../engine/synthParameters'
+import {
+  defaultSynthParameters,
+  PARAMETER_RANGES,
+  type ControllableParameter,
+  type SynthParameters,
+} from '../engine/synthParameters'
+import { ParameterControl } from './ParameterControl'
 
 interface EngineControlsProps {
   parameters: SynthParameters
@@ -7,45 +13,38 @@ interface EngineControlsProps {
 }
 
 interface ParameterSliderProps {
+  parameter: ControllableParameter
   label: string
   value: number
-  min: number
-  max: number
-  step: number
   onChange: (value: number) => void
   disabled?: boolean
   formatValue?: (value: number) => string
+  variant?: 'knob' | 'slider'
 }
 
 function ParameterSlider({
+  parameter,
   label,
   value,
-  min,
-  max,
-  step,
   onChange,
   disabled = false,
   formatValue,
+  variant = 'slider',
 }: ParameterSliderProps) {
-  const display =
-    formatValue?.(value) ?? (step < 0.1 ? value.toFixed(2) : Math.round(value).toString())
+  const range = PARAMETER_RANGES[parameter]
   return (
-    <label className="control engine-slider">
-      <div className="control-label">
-        <span>{label}</span>
-        <span className="control-value">{display}</span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        disabled={disabled}
-        aria-label={label}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-    </label>
+    <ParameterControl
+      label={label}
+      value={value}
+      min={range.min}
+      max={range.max}
+      step={range.step}
+      defaultValue={defaultSynthParameters[parameter]}
+      disabled={disabled}
+      variant={variant}
+      formatValue={formatValue}
+      onChange={onChange}
+    />
   )
 }
 
@@ -104,38 +103,30 @@ export function EngineControls({ parameters, onChange }: EngineControlsProps) {
           </select>
         </label>
         <ParameterSlider
+          parameter="cutoff"
           label="滤波截止"
           value={parameters.cutoff}
-          min={40}
-          max={12000}
-          step={10}
           formatValue={(value) => `${Math.round(value)} Hz`}
           onChange={(cutoff) => onChange({ cutoff })}
         />
         <ParameterSlider
+          parameter="resonance"
           label="滤波共振"
           value={parameters.resonance}
-          min={0.1}
-          max={20}
-          step={0.1}
           onChange={(resonance) => onChange({ resonance })}
         />
         {isFM && (
           <>
             <ParameterSlider
+              parameter="fmRatio"
               label="FM 倍频"
               value={parameters.fmRatio}
-              min={0.25}
-              max={4}
-              step={0.05}
               onChange={(fmRatio) => onChange({ fmRatio })}
             />
             <ParameterSlider
+              parameter="fmModulationIndex"
               label="FM 调制指数"
               value={parameters.fmModulationIndex}
-              min={0}
-              max={12}
-              step={0.1}
               onChange={(fmModulationIndex) => onChange({ fmModulationIndex })}
             />
           </>
@@ -146,83 +137,63 @@ export function EngineControls({ parameters, onChange }: EngineControlsProps) {
         <summary>振荡器微调、ADSR 与效果链</summary>
         <div className="engine-controls-grid">
           <ParameterSlider
+            parameter="detune"
             label="失谐（cent）"
             value={parameters.detune}
-            min={0}
-            max={50}
-            step={1}
             onChange={(detune) => onChange({ detune })}
           />
           <ParameterSlider
+            parameter="pulseWidth"
             label="脉冲宽度"
             value={parameters.pulseWidth}
-            min={0.05}
-            max={0.95}
-            step={0.01}
             onChange={(pulseWidth) => onChange({ pulseWidth })}
           />
           <ParameterSlider
+            parameter="attack"
             label="Attack"
             value={parameters.attack}
-            min={0.001}
-            max={2}
-            step={0.001}
             onChange={(attack) => onChange({ attack })}
           />
           <ParameterSlider
+            parameter="decay"
             label="Decay"
             value={parameters.decay}
-            min={0.001}
-            max={3}
-            step={0.001}
             onChange={(decay) => onChange({ decay })}
           />
           <ParameterSlider
+            parameter="sustain"
             label="Sustain"
             value={parameters.sustain}
-            min={0}
-            max={1}
-            step={0.01}
             onChange={(sustain) => onChange({ sustain })}
           />
           <ParameterSlider
+            parameter="release"
             label="Release"
             value={parameters.release}
-            min={0.01}
-            max={6}
-            step={0.01}
             onChange={(release) => onChange({ release })}
           />
           <ParameterSlider
+            parameter="delayMix"
             label="延迟混音"
             value={parameters.delayMix}
-            min={0}
-            max={1}
-            step={0.01}
             onChange={(delayMix) => onChange({ delayMix })}
           />
           <ParameterSlider
+            parameter="reverbMix"
             label="混响混音"
             value={parameters.reverbMix}
-            min={0}
-            max={1}
-            step={0.01}
             onChange={(reverbMix) => onChange({ reverbMix })}
           />
           <ParameterSlider
+            parameter="chorusMix"
             label="合唱混音"
             value={parameters.chorusMix}
-            min={0}
-            max={1}
-            step={0.01}
             onChange={(chorusMix) => onChange({ chorusMix })}
           />
           <ParameterSlider
+            parameter="distortionAmount"
             label="失真"
             value={parameters.distortionAmount}
-            min={0}
-            max={1}
-            step={0.01}
             onChange={(distortionAmount) => onChange({ distortionAmount })}
           />
         </div>
