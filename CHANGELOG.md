@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 1 可弹奏 MVP：Tone.js 32Voice PolySynth、滤波/延迟/混响效果链
 - 屏幕琴键、电脑键盘和 Web MIDI 多输入，含权限失败 fallback
 - 主音量、八度切换、复音仪表、启动遮罩与实时示波器/频谱
+- Phase 2 自写 AudioWorklet 减法合成：三振荡器、Biquad 滤波与 ADSR
+- 32 声部 Voice Pool、老声部 stealing、六 Operator 八算法 FM 合成
+- 延迟、算法混响、合唱与失真效果链，以及可单测的纯 TS 参数模型
+- 新增 32 声部 CPU 基准与生产 Worklet 验证记录
+
+### Changed
+
+- 当前音频内核从 Tone.js 迁移至自写 AudioWorklet DSP
 
 ## [v1.0.0] - 2026-12-26
 

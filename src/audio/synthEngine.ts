@@ -1,15 +1,11 @@
+import { isValidMidiNote } from '../engine/keyboard'
 import {
-  Analyser,
-  FeedbackDelay,
-  Filter,
-  Gain,
-  PolySynth,
-  Reverb,
-  Synth,
-  getContext,
-  start,
-} from 'tone'
-import { isValidMidiNote, MAX_POLYPHONY, midiNoteToFrequency } from '../engine/keyboard'
+  defaultSynthParameters,
+  sanitizeParameters,
+  type SynthParameters,
+} from '../engine/synthParameters'
+import type { SynthWorkletMessage } from './synthMessages'
+import workletUrl from './synth.worklet.ts?worker&url'
 
 const DEFAULT_VOLUME = 0.65
 
@@ -17,27 +13,21 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-/**
- * Tone.js is used only for the Phase 1 prototype. The graph is:
- * PolySynth -> low-pass filter -> feedback delay -> reverb -> master -> output.
- * Two analysers tap the master without adding another audible output path.
- */
+/** Main-thread AudioContext and message bridge for the custom Worklet DSP. */
 export class SynthEngine {
-  private synth: PolySynth<Synth> | null = null
-  private filter: Filter | null = null
-  private delay: FeedbackDelay | null = null
-  private reverb: Reverb | null = null
-  private master: Gain | null = null
-  private waveformAnalyser: Analyser | null = null
-  private spectrumAnalyser: Analyser | null = null
+  private context: AudioContext | null = null
+  private workletNode: AudioWorkletNode | null = null
+  private masterGain: GainNode | null = null
+  private analyser: AnalyserNode | null = null
+  private waveformData: Float32Array | null = null
+  private spectrumData: Float32Array | null = null
   private initPromise: Promise<void> | null = null
+  private parameters: SynthParameters = { ...defaultSynthParameters }
   private volume = DEFAULT_VOLUME
 
   async init(): Promise<void> {
-    // Initialize the real Tone context synchronously in the user gesture.
-    getContext()
-    if (this.synth) {
-      await start()
+    if (this.context && this.workletNode) {
+      if (this.context.state === 'suspended') await this.context.resume()
       return
     }
     if (this.initPromise) return this.initPromise
@@ -51,100 +41,106 @@ export class SynthEngine {
   }
 
   private async doInit(): Promise<void> {
-    // Tone.start() must be called from the user gesture that opens the synth.
-    await start()
-
-    const synth = new PolySynth({
-      voice: Synth,
-      maxPolyphony: MAX_POLYPHONY,
-      options: {
-        oscillator: { type: 'sawtooth' },
-        envelope: { attack: 0.01, decay: 0.18, sustain: 0.45, release: 0.75 },
-        volume: -6,
-      },
-    })
-    const filter = new Filter({ frequency: 2200, type: 'lowpass', Q: 0.7 })
-    const delay = new FeedbackDelay({ delayTime: '8n', feedback: 0.18, wet: 0.08 })
-    const reverb = new Reverb({ decay: 1.8, wet: 0.14 })
-    const master = new Gain(this.volume)
-    const waveformAnalyser = new Analyser('waveform', 2048)
-    const spectrumAnalyser = new Analyser('fft', 2048)
-
+    // Resume synchronously in the click handler before awaiting module loading.
+    const context = new AudioContext({ latencyHint: 'interactive' })
     try {
-      synth.connect(filter)
-      filter.connect(delay)
-      delay.connect(reverb)
-      reverb.connect(master)
-      master.toDestination()
-      master.connect(waveformAnalyser)
-      master.connect(spectrumAnalyser)
-      await reverb.ready
+      if (context.state === 'suspended') await context.resume()
+      await context.audioWorklet.addModule(workletUrl)
 
-      this.synth = synth
-      this.filter = filter
-      this.delay = delay
-      this.reverb = reverb
-      this.master = master
-      this.waveformAnalyser = waveformAnalyser
-      this.spectrumAnalyser = spectrumAnalyser
+      const workletNode = new AudioWorkletNode(context, 'neonband-synth', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+      })
+      const masterGain = context.createGain()
+      masterGain.gain.value = this.volume
+      const analyser = context.createAnalyser()
+      analyser.fftSize = 2048
+      analyser.smoothingTimeConstant = 0.8
+
+      workletNode.connect(masterGain)
+      masterGain.connect(analyser)
+      analyser.connect(context.destination)
+      workletNode.port.postMessage({
+        type: 'parameters',
+        parameters: this.parameters,
+      } satisfies SynthWorkletMessage)
+
+      this.context = context
+      this.workletNode = workletNode
+      this.masterGain = masterGain
+      this.analyser = analyser
+      this.waveformData = new Float32Array(analyser.fftSize)
+      this.spectrumData = new Float32Array(analyser.frequencyBinCount)
     } catch (error) {
-      const nodes = [synth, filter, delay, reverb, master, waveformAnalyser, spectrumAnalyser]
-      nodes.forEach((node) => node.dispose())
+      if (context.state !== 'closed') await context.close().catch(() => undefined)
       throw error
     }
   }
 
   noteOn(note: number, velocity = 0.8): void {
-    if (!this.synth || !isValidMidiNote(note)) return
-    this.synth.triggerAttack(midiNoteToFrequency(note), undefined, clamp(velocity, 0.01, 1))
+    if (!this.workletNode || !isValidMidiNote(note)) return
+    const safeVelocity = Number.isFinite(velocity) ? clamp(velocity, 0.01, 1) : 0.8
+    this.workletNode.port.postMessage({ type: 'note-on', note, velocity: safeVelocity })
   }
 
   noteOff(note: number): void {
-    if (!this.synth || !isValidMidiNote(note)) return
-    this.synth.triggerRelease(midiNoteToFrequency(note))
+    if (!this.workletNode || !isValidMidiNote(note)) return
+    this.workletNode.port.postMessage({ type: 'note-off', note })
   }
 
   allNotesOff(): void {
-    this.synth?.releaseAll()
+    this.workletNode?.port.postMessage({ type: 'all-notes-off' })
+  }
+
+  setParameters(patch: Partial<SynthParameters>): void {
+    this.parameters = sanitizeParameters({ ...this.parameters, ...patch })
+    if (this.workletNode) {
+      this.workletNode.port.postMessage({
+        type: 'parameters',
+        parameters: this.parameters,
+      } satisfies SynthWorkletMessage)
+    }
+  }
+
+  getParameters(): SynthParameters {
+    return { ...this.parameters }
   }
 
   setVolume(value: number): void {
     this.volume = clamp(value, 0, 1)
-    if (this.master) this.master.gain.value = this.volume
+    if (this.masterGain) this.masterGain.gain.value = this.volume
   }
 
   getWaveform(): Float32Array | null {
-    const value = this.waveformAnalyser?.getValue()
-    return value instanceof Float32Array ? value : null
+    if (!this.analyser || !this.waveformData) return null
+    this.analyser.getFloatTimeDomainData(this.waveformData)
+    return this.waveformData
   }
 
   getSpectrum(): Float32Array | null {
-    const value = this.spectrumAnalyser?.getValue()
-    return value instanceof Float32Array ? value : null
+    if (!this.analyser || !this.spectrumData) return null
+    this.analyser.getFloatFrequencyData(this.spectrumData)
+    return this.spectrumData
   }
 
   getState(): 'running' | 'uninitialized' {
-    return this.synth ? 'running' : 'uninitialized'
+    return this.workletNode ? 'running' : 'uninitialized'
   }
 
   dispose(): void {
-    const nodes = [
-      this.synth,
-      this.filter,
-      this.delay,
-      this.reverb,
-      this.master,
-      this.waveformAnalyser,
-      this.spectrumAnalyser,
-    ]
-    this.synth = null
-    this.filter = null
-    this.delay = null
-    this.reverb = null
-    this.master = null
-    this.waveformAnalyser = null
-    this.spectrumAnalyser = null
-    nodes.forEach((node) => node?.dispose())
+    this.workletNode?.port.postMessage({ type: 'all-notes-off' })
+    this.workletNode?.disconnect()
+    this.masterGain?.disconnect()
+    this.analyser?.disconnect()
+    const context = this.context
+    this.context = null
+    this.workletNode = null
+    this.masterGain = null
+    this.analyser = null
+    this.waveformData = null
+    this.spectrumData = null
+    if (context && context.state !== 'closed') void context.close().catch(() => undefined)
   }
 }
 

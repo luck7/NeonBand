@@ -3,6 +3,7 @@ import './App.css'
 import { synthEngine } from './audio/synthEngine'
 import { MAX_OCTAVE, MAX_POLYPHONY, MIN_OCTAVE, midiNoteToName } from './engine/keyboard'
 import type { MidiStatus } from './midi/useMidiInput'
+import { EngineControls } from './ui/EngineControls'
 import { Keyboard } from './ui/Keyboard'
 import { Oscilloscope } from './ui/Oscilloscope'
 import { Spectrum } from './ui/Spectrum'
@@ -31,7 +32,7 @@ function StartOverlay({ status, error, onStart }: StartOverlayProps) {
         <span className="start-mark" aria-hidden="true">
           ◈
         </span>
-        <p className="eyebrow">Phase 1 / 可弹奏 MVP</p>
+        <p className="eyebrow">Phase 2 / 合成引擎核心</p>
         <h2 id="start-title">准备好开始演奏了吗？</h2>
         <p>点击开始将在你的手势下启动音频。随后可以使用鼠标、触控、电脑键盘或 MIDI 键盘演奏。</p>
         <button
@@ -66,6 +67,7 @@ function App() {
     activeNotes,
     octave,
     volume,
+    parameters,
     midiStatus,
     midiDeviceCount,
     start,
@@ -73,6 +75,7 @@ function App() {
     stopNote,
     changeOctave,
     changeVolume,
+    updateParameters,
     retryMidi,
   } = useSynthesizer()
 
@@ -112,7 +115,7 @@ function App() {
             </span>
             <div>
               <h1>NeonBand</h1>
-              <p className="tagline">Web Synthesizer · Phase 1 Playable MVP</p>
+              <p className="tagline">Web Synthesizer · Phase 2 Custom DSP</p>
             </div>
           </div>
           <div className="status-pill" data-status={status}>
@@ -128,10 +131,10 @@ function App() {
           <section className="panel instrument-panel">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Phase 1 / 可弹奏 MVP</p>
+                <p className="eyebrow">Phase 2 / 合成引擎核心</p>
                 <h2>NeonBand Synth</h2>
               </div>
-              <span className="engine-badge">Tone.js · 32 Voice PolySynth</span>
+              <span className="engine-badge">AudioWorklet · 32 Voice DSP</span>
             </div>
 
             <div className="synth-controls">
@@ -178,13 +181,18 @@ function App() {
                 aria-label="当前复音数"
                 aria-valuemin={0}
                 aria-valuemax={MAX_POLYPHONY}
-                aria-valuenow={activeNotes.length}
+                aria-valuenow={Math.min(activeNotes.length, MAX_POLYPHONY)}
+                aria-valuetext={`${activeNotes.length} held notes${activeNotes.length > MAX_POLYPHONY ? ', voice stealing active' : ''}`}
               >
                 <div className="control-label">
                   <span>复音</span>
                   <span className="control-value">
                     {activeNotes.length}
-                    <small> / {MAX_POLYPHONY}</small>
+                    <small>
+                      {' '}
+                      / {MAX_POLYPHONY}
+                      {activeNotes.length > MAX_POLYPHONY ? ' · steal' : ''}
+                    </small>
                   </span>
                 </div>
                 <div className="voice-bars" aria-hidden="true">
@@ -213,6 +221,8 @@ function App() {
               <span>鼠标 / 触控 / 电脑键盘 / MIDI</span>
             </div>
           </section>
+
+          <EngineControls parameters={parameters} onChange={updateParameters} />
 
           <section className="panel visualizer">
             <div className="panel-header">
@@ -273,7 +283,7 @@ function App() {
 
         <footer className="footer">
           <span>NeonBand v0.1.0</span>
-          <span className="muted">Phase 1：Tone.js 复音合成 · 多输入演奏 · 实时可视化</span>
+          <span className="muted">Phase 2：自写 Worklet DSP · FM · Voice Pool · 效果链</span>
         </footer>
       </div>
 

@@ -1,3 +1,5 @@
+import workletUrl from './hello.worklet.ts?worker&url'
+
 /**
  * AudioEngine - manages AudioContext lifecycle and AudioWorklet node.
  *
@@ -6,9 +8,6 @@
  * - Loads hello-worklet processor via addModule()
  * - Connects: HelloWorkletNode -> AnalyserNode -> Destination
  */
-
-// Vite resolves this to a bundled worker URL; works in dev and build.
-const workletUrl = new URL('./hello.worklet.ts', import.meta.url)
 
 class AudioEngine {
   private context: AudioContext | null = null

@@ -6,6 +6,7 @@ const engine = vi.hoisted(() => ({
   noteOn: vi.fn(),
   noteOff: vi.fn(),
   setVolume: vi.fn(),
+  setParameters: vi.fn(),
   dispose: vi.fn(),
 }))
 
@@ -73,5 +74,29 @@ describe('useSynthesizer', () => {
     act(() => result.current.changeVolume(2))
     expect(engine.setVolume).toHaveBeenCalledWith(1)
     expect(result.current.volume).toBe(1)
+  })
+
+  it('passes notes beyond 32 to the Worklet for voice stealing', async () => {
+    const { result } = renderHook(() => useSynthesizer())
+    await act(async () => {
+      await result.current.start()
+    })
+    act(() => {
+      for (let note = 60; note <= 92; note += 1) {
+        result.current.playNote(`test:${note}`, note)
+      }
+    })
+    expect(result.current.activeNotes).toHaveLength(33)
+    expect(engine.noteOn).toHaveBeenCalledTimes(33)
+  })
+
+  it('keeps the UI parameter model in sync with the engine bridge', () => {
+    const { result } = renderHook(() => useSynthesizer())
+    act(() => result.current.updateParameters({ mode: 'fm', fmRatio: 2 }))
+    expect(result.current.parameters.mode).toBe('fm')
+    expect(result.current.parameters.fmRatio).toBe(2)
+    expect(engine.setParameters).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'fm', fmRatio: 2 }),
+    )
   })
 })
