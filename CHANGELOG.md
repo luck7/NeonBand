@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 内置预设、localStorage/IndexedDB 持久化及版本化 JSON 导入导出
 - 双 LFO 与 Source → Target → Depth 调制矩阵，接入 AudioWorklet
 - 16 步音序器、音高/Velocity/BPM 编辑与 AudioContext lookahead Transport
+- Phase 4 Faust WASM 旗舰音色、懒加载资源与原生 DSP 回退
+- Phase 5 WAV/WebM 导出、预设分享链接与 SF2/SFZ IndexedDB 采样包
+- Phase 6 触控与键盘无障碍、完整离线 PWA、性能预算检查、Demo 音色与官网文档
 
 ### Changed
 

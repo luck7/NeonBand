@@ -80,14 +80,15 @@ export function SequencerControls({
           onChange={(velocity) => onChange(setStepVelocity(pattern, selectedStep, velocity))}
         />
       </div>
-      <div className="step-grid" aria-label="16 步 pattern">
+      <div className="step-grid" role="group" aria-label="16 步 pattern">
         {pattern.notes.map((enabled, step) => (
           <button
             type="button"
             key={step}
             className={`step-button${enabled ? ' is-enabled' : ''}${currentStep === step ? ' is-current' : ''}`}
-            aria-label={`Step ${step + 1}${enabled ? ' enabled' : ''}`}
+            aria-label={`Step ${step + 1}${enabled ? ' enabled' : ' disabled'}`}
             aria-pressed={enabled}
+            aria-current={currentStep === step ? 'step' : undefined}
             onClick={() => {
               setSelectedStep(step)
               const result = toggleStep(pattern, step)

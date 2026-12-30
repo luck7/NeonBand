@@ -20,6 +20,7 @@
 - **Phase 3**: 旋钮/滑块、预设持久化、LFO/调制矩阵、MIDI CC、16 步音序器
 - **Phase 4**: Faust WASM 旗舰音色与原生回退
 - **Phase 5**: WAV 离线导出、WebM/Opus 录音、预设分享链接、SF2/SFZ 采样包
+- **Phase 6**: 触控与键盘无障碍、完整离线 PWA、性能预算、Demo 音色与官网文档
 - **MIDI 支持**: Web MIDI API（音符与 CC）
 - **打包优化**: Code splitting, lazy loading, WASM support
 - **其他**: PWA, Canvas 实时可视化, localStorage + IndexedDB 预设存储
@@ -81,7 +82,14 @@ Phase 2 的合成、FM 算法矩阵、效果处理和 Voice Pool 都是纯 TypeS
 3. 在 **SF2 / SFZ 采样包**中导入 `.sf2`，或同时选择 `.sfz` 和其外部音频文件。导入后可解码试听、从 IndexedDB 重新加载或删除缓存。
 4. SF2 简化支持 16-bit PCM 样本和仪器区域；SFZ 支持常见区域、音域、音高和循环指令。更复杂的 SoundFont/sfz 高级特性仍需后续扩展。
 
-### Phase 2 验证
+## 🎛️ 使用指南（Phase 6）
+
+1. 在 **Demo 音色**中载入 Neon Keys、FM Bell 或 Analog Drift；每个 Demo 都包含完整参数、调制和 pattern。
+2. 生产版本首次访问后会预缓存应用、Worklet、Faust 资源和官网页。支持的浏览器可通过 **离线应用与官网**面板安装为 PWA，断网后继续演奏。
+3. 使用触控琴键或 Tab + Enter/Space 演奏；参数控件支持方向键、Home/End 和 `R` 键复位。
+4. 打开 **官网与使用文档**（`/about.html`）查看功能介绍、快捷键和技术文档链接。
+
+### 验证命令
 
 ```bash
 # 32 声部、48 kHz、完整效果链；5 次 trial 取中位数
@@ -92,6 +100,8 @@ npm test
 npm run lint
 npm run format:check
 npm run build
+npm run check:bundle
+npm run check:pwa
 ```
 
 基准目标是 Worklet 每个 128 采样块的 DSP 耗时低于对应音频块时长的 40%。测量环境、生产浏览器结果和仍需人工确认的项目见 [验证记录](docs/VERIFICATION.md)。

@@ -82,11 +82,17 @@ export function Spectrum({ getSpectrum, active }: SpectrumProps) {
         context.textBaseline = 'middle'
         context.fillText(active ? '正在读取频谱…' : '点击开始后显示实时频谱', width / 2, height / 2)
       }
-      frame = requestAnimationFrame(draw)
+      frame = active ? requestAnimationFrame(draw) : 0
     }
 
     draw()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            if (active) resize()
+            else draw()
+          })
     observer?.observe(canvas)
     return () => {
       cancelAnimationFrame(frame)

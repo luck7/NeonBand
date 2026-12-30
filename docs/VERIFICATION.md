@@ -127,3 +127,24 @@ Headless 环境不能验证物理 MIDI 设备、扬声器/耳机中的实际听�
 - 390 px 移动视口下 `body.scrollWidth = body.clientWidth = 390`，Phase 5 面板无横向溢出；浏览器 `errors: []`。
 
 实际扬声器听感、物理 MIDI 设备和长时间演奏仍需本地人工确认。
+
+## Phase 6 · 打磨与发布
+
+日期：2026-12-28（UTC）
+
+### 自动化、性能与离线资源
+
+- 29 个测试文件、79 个测试通过，新增触控/键盘可访问性、参数复位和 Demo preset 覆盖；原有 Phase 3–5 测试继续通过。
+- `npm run lint`、`npm run format:check`、TypeScript 和生产 `npm run build` 通过。
+- `npm run check:bundle`：首包 JS + CSS 为 **98.7 KB gzip**，低于 300 KB 预算。
+- `npm run check:pwa`：验证应用 shell、Worklet、三个 Faust 音色的 WASM/meta、官网页和 192/512 install icons；生产预缓存共 23 个条目。
+- 最终 Lighthouse：Performance **98**、Accessibility **100**、Best Practices **100**、SEO **100**；FCP 1.5 s、LCP 1.6 s、TBT 120 ms、CLS 0。
+
+### 生产 Chromium smoke
+
+- 断网刷新后应用 shell 正常启动，DX7 Faust WASM/meta 从缓存加载并进入 `ready`，离线 `about.html` 也可打开。
+- GitHub Pages 子路径 `/NeonBand/` 的 manifest、about 链接、Service Worker scope 和离线 Faust 资源均通过相对路径验证。
+- Demo preset 模型通过校验；FM Bell 生产 smoke 显示载入确认并生成 4 个 enabled steps。
+- Tab + Enter 演奏可产生并释放音符；参数方向键更新数值，`R` 键恢复默认值。
+- 独立移动端页面的真实 touch start/end 产生 1 个并恢复 0 个 active key；390 px 视口无横向溢出。
+- 浏览器页面和控制台 `errors: []`。实际触控设备听感、物理 MIDI 和长时间演奏仍需本地人工确认。

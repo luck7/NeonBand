@@ -1,4 +1,8 @@
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   BLACK_KEYS,
   computerKeyLabel,
@@ -23,16 +27,19 @@ export function Keyboard({
   onNoteOff,
 }: KeyboardProps) {
   const active = new Set(activeNotes)
+  const activePointers = useRef(new Set<number>())
 
   const pointerDown = (event: ReactPointerEvent<HTMLButtonElement>, note: number) => {
     if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
     event.preventDefault()
     const source = `pointer:${event.pointerId}`
+    activePointers.current.add(event.pointerId)
     event.currentTarget.setPointerCapture?.(event.pointerId)
     onNoteOn(note, source)
   }
 
   const pointerEnd = (event: ReactPointerEvent<HTMLButtonElement>, note: number) => {
+    if (!activePointers.current.delete(event.pointerId)) return
     onNoteOff(note, `pointer:${event.pointerId}`)
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
@@ -69,6 +76,7 @@ export function Keyboard({
         style={style}
         disabled={disabled}
         aria-label={`${midiNoteToName(note)}，电脑按键 ${label}`}
+        aria-keyshortcuts={label}
         aria-pressed={isActive}
         data-note={note}
         onPointerDown={(event) => pointerDown(event, note)}
@@ -87,7 +95,7 @@ export function Keyboard({
   }
 
   return (
-    <div className="piano" aria-label="屏幕钢琴键盘">
+    <div className="piano" role="group" aria-label="屏幕钢琴键盘，使用 Tab 和 Enter 或空格演奏">
       <div className="piano-white-keys">{WHITE_KEYS.map((key) => renderKey(key))}</div>
       <div className="piano-black-keys">{BLACK_KEYS.map((key) => renderKey(key, true))}</div>
     </div>

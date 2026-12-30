@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:faust && tsc -b && vite build",
+    "build": "npm run build:faust && tsc -b && vite build && npm run check:bundle && npm run check:pwa",
     "build:faust": "node scripts/build-faust.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:pwa": "node scripts/check-pwa.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

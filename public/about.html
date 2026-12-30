@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f0f14" />
+    <meta name="description" content="NeonBand 官网、使用文档与 Demo 音色介绍。" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>NeonBand · 官网与使用文档</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, system-ui, sans-serif;
+        color: #e8e8f0;
+        background: #0f0f14;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: radial-gradient(circle at 15% 0%, #1e2640, transparent 45%), #0f0f14;
+        line-height: 1.7;
+      }
+      a {
+        color: #6cf2c2;
+      }
+      a:focus-visible {
+        outline: 2px solid #6cf2c2;
+        outline-offset: 4px;
+      }
+      .shell {
+        width: min(1080px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 56px;
+      }
+      header,
+      .hero,
+      .actions,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 1.35rem;
+        font-weight: 700;
+      }
+      .mark {
+        color: #6cf2c2;
+        font-size: 2rem;
+      }
+      nav,
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .button {
+        display: inline-block;
+        padding: 10px 16px;
+        border: 1px solid #2a2a3a;
+        border-radius: 8px;
+        color: #e8e8f0;
+        text-decoration: none;
+      }
+      .button.primary {
+        color: #0a1a14;
+        background: #6cf2c2;
+        border-color: #6cf2c2;
+        font-weight: 700;
+      }
+      .hero {
+        min-height: 330px;
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+        padding: 64px 0;
+      }
+      .eyebrow {
+        color: #7aa2ff;
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      h1 {
+        max-width: 760px;
+        margin: 8px 0 16px;
+        font-size: clamp(2.2rem, 6vw, 4.5rem);
+        line-height: 1.08;
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        margin-top: 0;
+      }
+      .lead {
+        max-width: 720px;
+        color: #a7a7b8;
+        font-size: 1.1rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin: 24px 0 48px;
+      }
+      .card,
+      section {
+        padding: 22px;
+        border: 1px solid #2a2a3a;
+        border-radius: 14px;
+        background: #181821;
+      }
+      .card p,
+      section p {
+        color: #a7a7b8;
+      }
+      .demo-list {
+        display: grid;
+        gap: 12px;
+        padding: 0;
+        list-style: none;
+      }
+      .demo-list li {
+        padding: 14px;
+        border: 1px solid #2a2a3a;
+        border-radius: 10px;
+      }
+      .demo-list strong {
+        color: #6cf2c2;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid #2a2a3a;
+        text-align: left;
+      }
+      th {
+        color: #7aa2ff;
+      }
+      kbd {
+        padding: 2px 6px;
+        border: 1px solid #454a60;
+        border-radius: 4px;
+        font-family: monospace;
+      }
+      footer {
+        justify-content: space-between;
+        margin-top: 32px;
+        color: #8a8a9a;
+        font-size: 0.9rem;
+      }
+      @media (max-width: 600px) {
+        .shell {
+          padding-top: 20px;
+        }
+        .hero {
+          min-height: 280px;
+          padding: 40px 0;
+        }
+        header {
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand"><span class="mark" aria-hidden="true">◈</span> NeonBand</div>
+        <nav aria-label="网站导航">
+          <a class="button primary" href="./">打开合成器</a>
+          <a class="button" href="https://github.com/luck7/NeonBand">GitHub</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="site-title">
+          <span class="eyebrow">Official site · v1.0 release candidate</span>
+          <h1 id="site-title">在浏览器中演奏、调音、导出。</h1>
+          <p class="lead">
+            NeonBand 将自写 AudioWorklet 合成器、Faust WASM
+            音色、MIDI、预设协作与采样包放在同一个离线可用的 Web 应用中。
+          </p>
+          <div class="actions">
+            <a class="button primary" href="./">开始演奏</a>
+            <a class="button" href="#docs">阅读使用文档</a>
+          </div>
+        </section>
+
+        <section aria-labelledby="features-title">
+          <h2 id="features-title">一个合成器，完整的工作流程</h2>
+          <div class="grid">
+            <article class="card">
+              <h3>演奏与调音</h3>
+              <p>触控琴键、电脑键盘、Web MIDI、32 声部、LFO 调制矩阵和 16 步音序器。</p>
+            </article>
+            <article class="card">
+              <h3>旗舰音色</h3>
+              <p>DX7 FM、物理建模吉他和 Glass additive 使用 Faust WASM，失败时自动回退原生 DSP。</p>
+            </article>
+            <article class="card">
+              <h3>导出与协作</h3>
+              <p>离线渲染 WAV、录制 WebM/Opus、生成可分享的预设链接，并导入 SF2/SFZ 采样包。</p>
+            </article>
+            <article class="card">
+              <h3>离线与安装</h3>
+              <p>
+                生产版本通过 Service Worker 预缓存应用、Worklet、图标和 Faust 资源，可安装为 PWA。
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section aria-labelledby="demo-title">
+          <h2 id="demo-title">Demo 音色</h2>
+          <p>在合成器的 “Demo 音色” 面板中直接载入，也可以保存为自己的预设。</p>
+          <ul class="demo-list">
+            <li><strong>Neon Keys</strong> — 温暖的锯齿波与节奏型混响，适合快速铺底。</li>
+            <li><strong>FM Bell</strong> — 清脆的 FM 钟声，适合点缀和长释放音色。</li>
+            <li><strong>Analog Drift</strong> — 带 LFO 滤波漂移的模拟风格节奏。</li>
+          </ul>
+        </section>
+
+        <section id="docs" aria-labelledby="docs-title">
+          <h2 id="docs-title">快速上手与键盘操作</h2>
+          <ol>
+            <li>打开合成器并点击 “点击开始演奏”，在用户手势下启动音频。</li>
+            <li>使用鼠标、触控或电脑键盘演奏；Tab 可在控件之间移动，方向键调节滑杆/旋钮。</li>
+            <li>在 “预设与 JSON” 中保存、导出或生成分享链接；在 “Demo 音色” 中载入演示预设。</li>
+            <li>首次访问生产版本后，可通过浏览器菜单安装 NeonBand 为 PWA，之后离线打开。</li>
+          </ol>
+          <table>
+            <thead>
+              <tr>
+                <th>操作</th>
+                <th>按键</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>白键</td>
+                <td><kbd>A</kbd> – <kbd>L</kbd></td>
+              </tr>
+              <tr>
+                <td>黑键</td>
+                <td><kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd></td>
+              </tr>
+              <tr>
+                <td>调节参数</td>
+                <td>方向键；<kbd>Home</kbd> / <kbd>End</kbd>；<kbd>R</kbd> 复位</td>
+              </tr>
+              <tr>
+                <td>演奏焦点琴键</td>
+                <td><kbd>Enter</kbd> 或 <kbd>Space</kbd></td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            技术文档：
+            <a href="https://github.com/luck7/NeonBand/blob/main/docs/ROADMAP.md">项目路线图</a> ·
+            <a href="https://github.com/luck7/NeonBand/blob/main/docs/VERIFICATION.md">验证记录</a>
+            ·
+            <a href="https://github.com/luck7/NeonBand#readme">README</a>
+          </p>
+        </section>
+      </main>
+
+      <footer><span>NeonBand · Web Synthesizer</span><a href="./">返回应用</a></footer>
+    </div>
+  </body>
+</html>

@@ -86,11 +86,17 @@ export function Oscilloscope({ getWaveform, active }: OscilloscopeProps) {
           height / 2,
         )
       }
-      frame = requestAnimationFrame(draw)
+      frame = active ? requestAnimationFrame(draw) : 0
     }
 
     draw()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            if (active) resize()
+            else draw()
+          })
     observer?.observe(canvas)
     return () => {
       cancelAnimationFrame(frame)
