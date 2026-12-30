@@ -18,6 +18,8 @@
 - **状态管理**: React Hooks + 输入来源 NoteManager（Zustand 为后续扩展）
 - **音频引擎**: Web Audio API + 自写 AudioWorklet DSP（Phase 2）
 - **Phase 3**: 旋钮/滑块、预设持久化、LFO/调制矩阵、MIDI CC、16 步音序器
+- **Phase 4**: Faust WASM 旗舰音色与原生回退
+- **Phase 5**: WAV 离线导出、WebM/Opus 录音、预设分享链接、SF2/SFZ 采样包
 - **MIDI 支持**: Web MIDI API（音符与 CC）
 - **打包优化**: Code splitting, lazy loading, WASM support
 - **其他**: PWA, Canvas 实时可视化, localStorage + IndexedDB 预设存储
@@ -71,6 +73,13 @@ Phase 2 的合成、FM 算法矩阵、效果处理和 Voice Pool 都是纯 TypeS
 3. 在 **LFO 与调制矩阵**中设置两个 LFO，并添加 `Source → Target → Depth` 路由。深度范围为 `-1…1`，基础参数不会被 LFO 改写。
 4. 在 **CC 控制绑定**中为 MIDI CC 0–127 指定目标参数；CC 会映射到参数的完整量程。
 5. 在 **16 步音序器**中点击步进开关音符，设置音高、BPM 和 Velocity，然后播放/停止。Transport 使用 AudioContext 的 lookahead 调度，不引入 Tone.js。
+
+## 🎚️ 使用指南（Phase 5）
+
+1. 在 **离线导出与实时录音**中设置时长并导出 44.1 kHz / 16-bit WAV；也可录制主输出并下载 WebM/Opus 文件。
+2. 在 **预设与 JSON**中生成分享链接。链接使用 URL-safe 编码保存完整 preset；打开链接会自动载入名称、参数、调制路由和音序器。
+3. 在 **SF2 / SFZ 采样包**中导入 `.sf2`，或同时选择 `.sfz` 和其外部音频文件。导入后可解码试听、从 IndexedDB 重新加载或删除缓存。
+4. SF2 简化支持 16-bit PCM 样本和仪器区域；SFZ 支持常见区域、音域、音高和循环指令。更复杂的 SoundFont/sfz 高级特性仍需后续扩展。
 
 ### Phase 2 验证
 

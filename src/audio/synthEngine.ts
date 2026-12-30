@@ -40,6 +40,7 @@ export class SynthEngine {
   private workletNode: AudioWorkletNode | null = null
   private masterGain: GainNode | null = null
   private analyser: AnalyserNode | null = null
+  private recordingDestination: MediaStreamAudioDestinationNode | null = null
   private waveformData: Float32Array | null = null
   private spectrumData: Float32Array | null = null
   private initPromise: Promise<void> | null = null
@@ -329,6 +330,23 @@ export class SynthEngine {
     return this.spectrumData
   }
 
+  /** A parallel tap of the master output for MediaRecorder, without changing playback. */
+  getRecordingStream(): MediaStream | null {
+    if (!this.context || !this.masterGain) return null
+    if (
+      !this.recordingDestination &&
+      typeof this.context.createMediaStreamDestination === 'function'
+    ) {
+      this.recordingDestination = this.context.createMediaStreamDestination()
+      this.masterGain.connect(this.recordingDestination)
+    }
+    return this.recordingDestination?.stream ?? null
+  }
+
+  getContext(): AudioContext | null {
+    return this.context
+  }
+
   getState(): 'running' | 'uninitialized' {
     return this.workletNode ? 'running' : 'uninitialized'
   }
@@ -348,11 +366,13 @@ export class SynthEngine {
     if (this.workletNode) this.workletNode.port.onmessage = null
     this.workletNode?.disconnect()
     this.masterGain?.disconnect()
+    this.recordingDestination?.disconnect()
     this.analyser?.disconnect()
     const context = this.context
     this.context = null
     this.workletNode = null
     this.masterGain = null
+    this.recordingDestination = null
     this.analyser = null
     this.waveformData = null
     this.spectrumData = null
