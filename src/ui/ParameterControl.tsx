@@ -100,7 +100,7 @@ export function ParameterControl({
   }
 
   return (
-    <div className={`control parameter-control ${variant} ${className}`.trim()}>
+    <div className={`control parameter-control parameter-control--${variant} ${className}`.trim()}>
       <div className="control-label">
         <span>{label}</span>
         <output className="control-value" aria-label={`${label}数值`}>

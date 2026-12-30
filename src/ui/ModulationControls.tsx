@@ -129,64 +129,70 @@ export function ModulationControls({ matrix, onChange }: ModulationControlsProps
         {matrix.routes.length === 0 && (
           <p className="muted small">暂无路由，点击“添加路由”开始。</p>
         )}
-        {matrix.routes.map((route) => (
-          <div className="modulation-row" role="row" key={route.id}>
-            <label>
-              <span className="visually-hidden">调制源</span>
-              <select
-                aria-label={`路由 ${route.id} 源`}
-                value={route.source}
-                onChange={(event) => updateRoute(route.id, { source: event.target.value as LfoId })}
-              >
-                {LFO_IDS.map((id) => (
-                  <option key={id} value={id}>
-                    {LFO_LABELS[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="visually-hidden">调制目标</span>
-              <select
-                aria-label={`路由 ${route.id} 目标`}
-                value={route.target}
-                onChange={(event) =>
-                  updateRoute(route.id, { target: event.target.value as ModulationTarget })
+        {matrix.routes.map((route, index) => {
+          const routeLabel = `路由 ${index + 1}`
+          return (
+            <div className="modulation-row" role="row" key={route.id} data-route-id={route.id}>
+              <label className="modulation-route-source">
+                <span className="visually-hidden">调制源</span>
+                <select
+                  aria-label={`${routeLabel} 源`}
+                  value={route.source}
+                  onChange={(event) =>
+                    updateRoute(route.id, { source: event.target.value as LfoId })
+                  }
+                >
+                  {LFO_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {LFO_LABELS[id]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="modulation-route-target">
+                <span className="visually-hidden">调制目标</span>
+                <select
+                  aria-label={`${routeLabel} 目标`}
+                  value={route.target}
+                  onChange={(event) =>
+                    updateRoute(route.id, { target: event.target.value as ModulationTarget })
+                  }
+                >
+                  {MODULATION_TARGETS.map((target) => (
+                    <option key={target} value={target}>
+                      {TARGET_LABELS[target]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ParameterControl
+                className="modulation-route-depth"
+                label={`${routeLabel} 深度`}
+                value={route.depth}
+                min={-1}
+                max={1}
+                step={0.01}
+                defaultValue={0}
+                variant="knob"
+                formatValue={(value) => value.toFixed(2)}
+                onChange={(depth) => updateRoute(route.id, { depth })}
+              />
+              <button
+                type="button"
+                className="icon-button modulation-route-delete"
+                aria-label={`删除${routeLabel}`}
+                onClick={() =>
+                  update({
+                    ...matrix,
+                    routes: matrix.routes.filter((candidate) => candidate.id !== route.id),
+                  })
                 }
               >
-                {MODULATION_TARGETS.map((target) => (
-                  <option key={target} value={target}>
-                    {TARGET_LABELS[target]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ParameterControl
-              label={`路由 ${route.id} 深度`}
-              value={route.depth}
-              min={-1}
-              max={1}
-              step={0.01}
-              defaultValue={0}
-              variant="knob"
-              formatValue={(value) => value.toFixed(2)}
-              onChange={(depth) => updateRoute(route.id, { depth })}
-            />
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={`删除路由 ${route.id}`}
-              onClick={() =>
-                update({
-                  ...matrix,
-                  routes: matrix.routes.filter((candidate) => candidate.id !== route.id),
-                })
-              }
-            >
-              ×
-            </button>
-          </div>
-        ))}
+                ×
+              </button>
+            </div>
+          )
+        })}
       </div>
     </section>
   )

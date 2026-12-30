@@ -43,7 +43,7 @@ describe('ParameterControl', () => {
 
   it('uses vertical dragging for knobs', () => {
     const onChange = vi.fn()
-    const { getByRole } = render(
+    const { container, getByRole } = render(
       <ParameterControl
         label="Depth"
         value={0}
@@ -56,6 +56,9 @@ describe('ParameterControl', () => {
       />,
     )
     const knob = getByRole('slider', { name: 'Depth' })
+    expect(container.querySelector('.parameter-control')).toHaveClass('parameter-control--knob')
+    expect(container.querySelector('.parameter-control')).not.toHaveClass('knob')
+    expect(container.querySelector('.parameter-control-input .knob')).toBeInTheDocument()
     fireEvent(knob, pointerEvent('pointerdown', { pointerId: 2, clientX: 0, clientY: 100 }))
     fireEvent(knob, pointerEvent('pointermove', { pointerId: 2, clientX: 0, clientY: 25 }))
     expect(onChange).toHaveBeenLastCalledWith(1)
