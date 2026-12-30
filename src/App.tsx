@@ -20,6 +20,8 @@ import { Spectrum } from './ui/Spectrum'
 import { useSequencer } from './state/useSequencer'
 import { useSynthesizer } from './state/useSynthesizer'
 import { FaustControls } from './ui/FaustControls'
+import { Phase5Controls } from './ui/Phase5Controls'
+import { SamplingPackControls } from './ui/SamplingPackControls'
 import type { FaustEngineId } from './engine/faust'
 import type { FaustStatus } from './audio/synthEngine'
 
@@ -185,7 +187,7 @@ function App() {
             </span>
             <div>
               <h1>NeonBand</h1>
-              <p className="tagline">Web Synthesizer · Phase 4 Faust WASM</p>
+              <p className="tagline">Web Synthesizer · Phase 5 Export & Sampling</p>
             </div>
           </div>
           <div className="status-pill" data-status={status}>
@@ -309,6 +311,17 @@ function App() {
             onLoad={loadPreset}
           />
 
+          <Phase5Controls
+            parameters={parameters}
+            modulation={modulation}
+            pattern={sequencer.pattern}
+            volume={volume}
+            faustVoice={faustVoice}
+            enabled={isRunning}
+          />
+
+          <SamplingPackControls enabled={isRunning} />
+
           <ModulationControls matrix={modulation} onChange={updateModulation} />
 
           <SequencerControls
@@ -386,7 +399,7 @@ function App() {
 
         <footer className="footer">
           <span>NeonBand v0.1.0</span>
-          <span className="muted">Phase 4：Faust WASM · 原生回退 · 懒加载</span>
+          <span className="muted">Phase 5：WAV / WebM · 分享链接 · SF2/SFZ</span>
         </footer>
       </div>
 

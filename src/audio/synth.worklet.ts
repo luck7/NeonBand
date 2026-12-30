@@ -42,6 +42,8 @@ class SynthProcessor extends AudioWorkletProcessor {
   private benchmarkBlocks = 0
   private sharedBuffer: SharedArrayBuffer | null = null
   private captureRequestId: number | null = null
+  private frame = 0
+  private scheduledEvents: Array<{ frame: number; message: SynthWorkletMessage }> = []
 
   constructor() {
     super()
@@ -73,10 +75,29 @@ class SynthProcessor extends AudioWorkletProcessor {
     this.port.postMessage({ type: 'faust-error', voice, message: errorMessage(error) })
   }
 
+  private scheduleEvent(message: SynthWorkletMessage): boolean {
+    const frame = 'frame' in message ? message.frame : undefined
+    if (frame === undefined) return false
+    if (!Number.isInteger(frame) || frame < 0) return true
+    const event = { ...message, frame: undefined } as SynthWorkletMessage
+    const index = this.scheduledEvents.findIndex((candidate) => candidate.frame > frame)
+    if (index < 0) this.scheduledEvents.push({ frame, message: event })
+    else this.scheduledEvents.splice(index, 0, { frame, message: event })
+    return true
+  }
+
+  private applyScheduledEvents(): void {
+    while (this.scheduledEvents.length > 0 && this.scheduledEvents[0].frame <= this.frame) {
+      const event = this.scheduledEvents.shift()
+      if (event) this.handleMessage(event.message)
+    }
+  }
+
   private handleMessage(message: SynthWorkletMessage): void {
     switch (message.type) {
       case 'note-on': {
         if (!isValidMidiNote(message.note)) return
+        if (this.scheduleEvent(message)) return
         if (this.queueFaustEvent(message)) return
         if (this.faustRequested !== 'native' && this.faustOptions) {
           const options = this.faustOptions
@@ -112,6 +133,7 @@ class SynthProcessor extends AudioWorkletProcessor {
       }
       case 'note-off': {
         if (!isValidMidiNote(message.note)) return
+        if (this.scheduleEvent(message)) return
         if (this.queueFaustEvent(message)) return
         if (this.faustRequested !== 'native' && this.faustOptions) {
           this.faustVoices.release(message.note)?.noteOff()
@@ -227,6 +249,7 @@ class SynthProcessor extends AudioWorkletProcessor {
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const benchmarkStarted = this.benchmarkEnabled ? benchmarkNow() : 0
+    this.applyScheduledEvents()
     const output = outputs[0]
     if (output && output.length > 0) {
       const frameCount = output[0].length
@@ -279,6 +302,7 @@ class SynthProcessor extends AudioWorkletProcessor {
         const sample = effects.process(mix[frame])
         for (const channel of output) channel[frame] = sample
       }
+      this.frame += frameCount
     }
 
     if (this.benchmarkEnabled) {

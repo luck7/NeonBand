@@ -11,6 +11,7 @@ import {
 import type { ModulationMatrix } from '../engine/modulation'
 import type { SequencerPattern } from '../engine/sequencer'
 import type { SynthParameters } from '../engine/synthParameters'
+import { createPresetShareUrl, readSharedPreset } from '../engine/share'
 
 interface PresetControlsProps {
   parameters: SynthParameters
@@ -25,7 +26,10 @@ export function PresetControls({ parameters, modulation, pattern, onLoad }: Pres
   const [selectedId, setSelectedId] = useState('')
   const [name, setName] = useState('My Preset')
   const [message, setMessage] = useState('')
+  const [shareUrl, setShareUrl] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  const shareInputRef = useRef<HTMLInputElement>(null)
+  const sharedInitialized = useRef(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -38,6 +42,17 @@ export function PresetControls({ parameters, modulation, pattern, onLoad }: Pres
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  useEffect(() => {
+    if (sharedInitialized.current) return
+    sharedInitialized.current = true
+    const shared = readSharedPreset(globalThis.location?.search ?? '')
+    if (!shared) return
+    setName(shared.name)
+    setSelectedId('')
+    onLoad(shared)
+    setMessage(`已载入分享的 ${shared.name}`)
+  }, [onLoad])
 
   const selected = [...BUILT_IN_PRESETS, ...saved].find((preset) => preset.id === selectedId)
 
@@ -75,6 +90,25 @@ export function PresetControls({ parameters, modulation, pattern, onLoad }: Pres
   }
 
   const exportJson = () => downloadPresetJson(currentPreset())
+
+  const share = () => {
+    const url = createPresetShareUrl(currentPreset())
+    setShareUrl(url)
+    setMessage('分享链接已生成，可复制下方链接。')
+  }
+
+  const copyShare = async () => {
+    if (!shareUrl) return
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(shareUrl)
+      setMessage('分享链接已复制')
+    } catch {
+      shareInputRef.current?.focus()
+      shareInputRef.current?.select()
+      setMessage('请复制已选中的分享链接')
+    }
+  }
 
   const importJson = async (file: File | undefined) => {
     if (!file) return
@@ -154,6 +188,9 @@ export function PresetControls({ parameters, modulation, pattern, onLoad }: Pres
           <button type="button" onClick={exportJson}>
             导出 JSON
           </button>
+          <button type="button" onClick={share}>
+            生成分享链接
+          </button>
           <button type="button" onClick={() => fileRef.current?.click()}>
             导入 JSON
           </button>
@@ -167,6 +204,21 @@ export function PresetControls({ parameters, modulation, pattern, onLoad }: Pres
           />
         </div>
       </div>
+      {shareUrl && (
+        <div className="share-link-row">
+          <input
+            ref={shareInputRef}
+            className="text-input"
+            value={shareUrl}
+            readOnly
+            aria-label="预设分享链接"
+            onFocus={(event) => event.target.select()}
+          />
+          <button type="button" onClick={() => void copyShare()}>
+            复制链接
+          </button>
+        </div>
+      )}
       {message && (
         <p className="preset-message small" role="status">
           {message}

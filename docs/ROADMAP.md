@@ -136,14 +136,16 @@ public/
 
 **里程碑：** 完成旗舰音色 WASM 路径，首包体积仍可控；实际听感与长时间演奏仍需本地设备确认。
 
-### Phase 5 · 导出与协作（第 13–14 周）
+### Phase 5 · 导出与协作（第 13–14 周）【✅ 已完成】
 
-- [ ] OfflineAudioContext 离线渲染 WAV（44.1k/16bit）
-- [ ] MediaRecorder 实时录音（WebM/Opus）
-- [ ] 分享音色链接（URL 参数编码 preset）
-- [ ] 采样包支持（SF2/SFZ 精简解析，IndexedDB 缓存）
+- [x] OfflineAudioContext 离线渲染 WAV（44.1k/16bit）
+- [x] MediaRecorder 实时录音（WebM/Opus）
+- [x] 分享音色链接（URL 参数编码 preset）
+- [x] 采样包支持（SF2/SFZ 精简解析，IndexedDB 缓存）
 
-**里程碑：** 完整的"演奏 → 调音 → 导出"闭环。
+**实现说明：** 离线渲染复用原生与 Faust Worklet DSP；实时录音从主输出并行捕获。分享链接包含完整的版本化 preset。采样器支持 16-bit SF2 PCM 和常见 SFZ 区域指令，SFZ 的外部音频需与 SFZ 文件一同选择；原始包及外部文件会缓存到 IndexedDB，并在需要时解码试听。
+
+**里程碑：** 完整的"演奏 → 调音 → 导出／分享"闭环。
 
 ### Phase 6 · 打磨与发布（第 15–16 周）
 

@@ -107,3 +107,23 @@ npm run build
 ## 仍需人工确认
 
 Headless 环境不能验证物理 MIDI 设备、扬声器/耳机中的实际听感，以及长时间 32 声部 stealing 的爆音表现。发布前请再用本地 MIDI 键盘和耳机检查这些项目；GitHub Pages 等静态托管还需确认部署 Headers 与懒加载资源路径。
+
+## Phase 5 · 导出与协作
+
+日期：2026-12-28（UTC）
+
+### 自动化与生产构建
+
+- 27 个测试文件、77 个测试通过，覆盖 WAV PCM 编码、WebM/Opus recorder lifecycle、Unicode preset share round-trip、SF2/SFZ parsing、PCM conversion 和 IndexedDB cache CRUD。
+- `npm run lint`、`npm run format:check`、TypeScript 和生产 `npm run build` 通过。
+- 原有 Phase 3/4 测试继续通过，包括预设、调制、MIDI CC、音序器、原生 DSP 和 Faust Worklet。
+
+### 生产 Chromium smoke
+
+- Unicode 预设分享链接在新页面加载后恢复完整预设名称；DX7 Faust 离线 WAV 导出也成功。
+- WAV 下载为 RIFF、44.1 kHz、16-bit、2 Channels，并包含非零 PCM 数据。
+- MediaRecorder 生成非空 `audio/webm;codecs=opus` Blob；停止流程返回最终录音。
+- SFZ 外部 WAV 和 SF2 内嵌 PCM 均可解码试听；IndexedDB 保留原始包与外部文件，刷新页面后可重新加载。
+- 390 px 移动视口下 `body.scrollWidth = body.clientWidth = 390`，Phase 5 面板无横向溢出；浏览器 `errors: []`。
+
+实际扬声器听感、物理 MIDI 设备和长时间演奏仍需本地人工确认。
