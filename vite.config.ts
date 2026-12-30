@@ -14,25 +14,43 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'about.html', 'robots.txt'],
       manifest: {
+        id: './',
         name: 'NeonBand Synthesizer',
         short_name: 'NeonBand',
-        description: 'A web-based electronic synthesizer',
+        description: 'A web-based electronic synthesizer with offline export and sampling.',
+        lang: 'zh-CN',
+        start_url: './',
+        scope: './',
         theme_color: '#0f0f14',
         background_color: '#0f0f14',
         display: 'standalone',
+        categories: ['music', 'productivity'],
         icons: [
           {
             src: 'favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
+            purpose: 'any',
+          },
+          {
+            src: 'icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+          {
+            src: 'icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Faust voices must also work after the first visit without a network.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,json,webmanifest,txt}'],
       },
     }),
   ],

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 interface ParameterControlProps {
   label: string
@@ -46,6 +46,7 @@ export function ParameterControl({
 }: ParameterControlProps) {
   const drag = useRef<DragState | null>(null)
   const [dragging, setDragging] = useState(false)
+  const helpId = useId()
   const display =
     formatValue?.(value) ?? (step < 0.1 ? value.toFixed(2) : String(Math.round(value)))
   const normalized = clamp((value - min) / (max - min || 1), 0, 1)
@@ -60,7 +61,7 @@ export function ParameterControl({
   }
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled) return
+    if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) return
     event.preventDefault()
     event.currentTarget.setPointerCapture?.(event.pointerId)
     drag.current = {
@@ -83,6 +84,11 @@ export function ParameterControl({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return
+    if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault()
+      onChange(quantize(defaultValue, min, max, step))
+      return
+    }
     const direction =
       event.key === 'ArrowUp' || event.key === 'ArrowRight'
         ? 1
@@ -116,6 +122,8 @@ export function ParameterControl({
         aria-valuemax={max}
         aria-valuenow={value}
         aria-valuetext={display}
+        aria-orientation={variant === 'knob' ? 'vertical' : 'horizontal'}
+        aria-describedby={helpId}
         aria-disabled={disabled}
         onPointerDown={handlePointerDown}
         onPointerMove={updateFromPointer}
@@ -135,7 +143,9 @@ export function ParameterControl({
           </div>
         )}
       </div>
-      <small className="parameter-help">拖拽 · 双击复位</small>
+      <small className="parameter-help" id={helpId}>
+        拖拽 · 双击或 R 复位 · 方向键调节
+      </small>
     </div>
   )
 }

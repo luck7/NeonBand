@@ -1203,3 +1203,122 @@ button:disabled {
     width: 100%;
   }
 }
+
+/* Phase 6 release, demo, and accessibility controls */
+.phase6-panel {
+  grid-column: 1 / -1;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(17, 19, 29, 0.45);
+}
+
+.demo-card h4 {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.demo-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.demo-card button,
+.pwa-panel button {
+  min-height: 36px;
+  padding: 6px 11px;
+  color: var(--text);
+  background: #171a28;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.demo-card button:hover:not(:disabled),
+.pwa-panel button:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.pwa-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-2);
+  font-size: 0.88rem;
+}
+
+.pwa-status .status-dot[data-online='false'] {
+  background: var(--accent-2);
+  box-shadow: 0 0 0 4px rgba(122, 162, 255, 0.15);
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 30;
+  top: 8px;
+  left: 8px;
+  padding: 8px 12px;
+  color: #0a1a14;
+  background: var(--accent);
+  border-radius: 6px;
+  transform: translateY(-180%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.start-docs-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--accent-2);
+  font-size: 0.85rem;
+}
+
+.footer a {
+  color: var(--accent-2);
+}
+
+.piano-key {
+  touch-action: none;
+}
+
+@media (max-width: 800px) {
+  .demo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  .phase5-download,
+  select,
+  input[type='range'] {
+    min-height: 44px;
+  }
+}

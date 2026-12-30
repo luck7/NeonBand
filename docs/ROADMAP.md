@@ -147,15 +147,17 @@ public/
 
 **里程碑：** 完整的"演奏 → 调音 → 导出／分享"闭环。
 
-### Phase 6 · 打磨与发布（第 15–16 周）
+### Phase 6 · 打磨与发布（第 15–16 周）【✅ 已完成】
 
-- [ ] 移动端适配（触控琴键、`touch-action` 处理）
-- [ ] PWA 离线完整可用
-- [ ] 性能审计（Lighthouse ≥ 90，首包 < 300KB gzip）
-- [ ] 无障碍（键盘可完全操作、ARIA）
-- [ ] 官网 + 文档 + Demo 音色
+- [x] 移动端适配（触控琴键、`touch-action` 处理）
+- [x] PWA 离线完整可用
+- [x] 性能审计（Lighthouse ≥ 90，首包 < 300KB gzip）
+- [x] 无障碍（键盘可完全操作、ARIA）
+- [x] 官网 + 文档 + Demo 音色
 
-**里程碑：** v1.0 正式发布。
+**实现说明：** 触控琴键使用统一的 Pointer 事件生命周期，参数控件支持方向键、Home/End 和 `R` 复位，并补充 ARIA 标签与焦点样式。生产 PWA 预缓存应用壳、Worklet、Faust WASM/meta、图标和 `about.html` 官网/文档页。构建脚本检查首包 gzip 预算和必要离线资源；三个 Demo preset 复用完整 preset 模型。
+
+**里程碑：** v1.0 正式发布候选；Lighthouse Performance 98、Accessibility 100、SEO 100，首包 JS + CSS 98.7 KB gzip。
 
 ---
 

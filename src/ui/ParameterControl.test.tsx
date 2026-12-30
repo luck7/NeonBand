@@ -39,6 +39,9 @@ describe('ParameterControl', () => {
     expect(onChange).toHaveBeenLastCalledWith(510)
     fireEvent.doubleClick(slider)
     expect(onChange).toHaveBeenLastCalledWith(250)
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    fireEvent.keyDown(slider, { key: 'r' })
+    expect(onChange).toHaveBeenLastCalledWith(250)
   })
 
   it('uses vertical dragging for knobs', () => {

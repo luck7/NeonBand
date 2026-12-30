@@ -22,6 +22,8 @@ import { useSynthesizer } from './state/useSynthesizer'
 import { FaustControls } from './ui/FaustControls'
 import { Phase5Controls } from './ui/Phase5Controls'
 import { SamplingPackControls } from './ui/SamplingPackControls'
+import { DemoPresets } from './ui/DemoPresets'
+import { PwaControls } from './ui/PwaControls'
 import type { FaustEngineId } from './engine/faust'
 import type { FaustStatus } from './audio/synthEngine'
 
@@ -48,7 +50,7 @@ function StartOverlay({ status, error, onStart }: StartOverlayProps) {
         <span className="start-mark" aria-hidden="true">
           ◈
         </span>
-        <p className="eyebrow">Phase 4 / WASM 音质升级</p>
+        <p className="eyebrow">Phase 6 / Ready to play</p>
         <h2 id="start-title">准备好开始演奏了吗？</h2>
         <p>点击开始将在你的手势下启动音频。随后可以使用鼠标、触控、电脑键盘或 MIDI 键盘演奏。</p>
         <button
@@ -71,6 +73,9 @@ function StartOverlay({ status, error, onStart }: StartOverlayProps) {
         <p className="hint">
           建议使用支持 Web Audio 的现代浏览器。MIDI 需要 HTTPS 或 localhost 环境。
         </p>
+        <a className="start-docs-link" href="./about.html">
+          查看官网与使用文档
+        </a>
       </section>
     </div>
   )
@@ -180,6 +185,9 @@ function App() {
   return (
     <div className="app">
       <div className="app-content" inert={!isRunning} aria-hidden={!isRunning}>
+        <a className="skip-link" href="#main-content">
+          跳到主内容
+        </a>
         <header className="header">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">
@@ -187,10 +195,10 @@ function App() {
             </span>
             <div>
               <h1>NeonBand</h1>
-              <p className="tagline">Web Synthesizer · Phase 5 Export & Sampling</p>
+              <p className="tagline">Web Synthesizer · Phase 6 Release & PWA</p>
             </div>
           </div>
-          <div className="status-pill" data-status={status}>
+          <div className="status-pill" data-status={status} role="status" aria-live="polite">
             <span className="status-dot" />
             {status === 'idle' && '未启动'}
             {status === 'starting' && '启动中...'}
@@ -199,7 +207,7 @@ function App() {
           </div>
         </header>
 
-        <main className="main">
+        <main className="main" id="main-content">
           <section className="panel instrument-panel">
             <div className="panel-header">
               <div>
@@ -311,6 +319,8 @@ function App() {
             onLoad={loadPreset}
           />
 
+          <DemoPresets onLoad={loadPreset} disabled={!isRunning} />
+
           <Phase5Controls
             parameters={parameters}
             modulation={modulation}
@@ -321,6 +331,8 @@ function App() {
           />
 
           <SamplingPackControls enabled={isRunning} />
+
+          <PwaControls />
 
           <ModulationControls matrix={modulation} onChange={updateModulation} />
 
@@ -399,7 +411,8 @@ function App() {
 
         <footer className="footer">
           <span>NeonBand v0.1.0</span>
-          <span className="muted">Phase 5：WAV / WebM · 分享链接 · SF2/SFZ</span>
+          <span className="muted">Phase 6：PWA / 无障碍 / Demo</span>
+          <a href="./about.html">官网与文档</a>
         </footer>
       </div>
 
