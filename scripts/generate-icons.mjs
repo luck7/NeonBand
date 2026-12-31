@@ -28,8 +28,8 @@ const POINTS = [
   [0.4, 0.68],
   [0.52, 0.24],
   [0.64, 0.62],
-  [0.76, 0.36],
-  [0.84, 0.5],
+  [0.78125, 0.375],
+  [0.84375, 0.5],
 ]
 const SEGMENTS = POINTS.slice(1).map((point, index) => [POINTS[index], point])
 const LINE_WIDTH = 0.035
@@ -68,7 +68,7 @@ function makeIcon(size) {
         green = Math.round(242 - 80 * gradient)
         blue = Math.round(194 + 61 * gradient)
       }
-      if (Math.hypot(nx - 0.78, ny - 0.22) <= 0.026) {
+      if (Math.hypot(nx - 0.78125, ny - 0.375) <= 0.026) {
         red = 108
         green = 242
         blue = 194
