@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:faust && tsc -b && vite build && npm run check:bundle && npm run check:pwa",
+    "build": "npm run generate:icons && npm run build:faust && tsc -b && vite build && npm run check:bundle && npm run check:pwa",
     "build:faust": "node scripts/build-faust.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:pwa": "node scripts/check-pwa.mjs",
     "preview": "vite preview",
