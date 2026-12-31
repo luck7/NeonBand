@@ -54,6 +54,9 @@ npm run build
 
 # 预览生成的应用
 npm run preview
+
+# 重新生成 PWA 图标（如需调整设计）
+npm run generate:icons
 ```
 
 ## 🎮 使用指南（Phase 2）
